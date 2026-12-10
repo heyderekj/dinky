@@ -52,13 +52,19 @@ final class DiagnosticsReporter: NSObject, ObservableObject {
         // a Debug run used to show up as a "crash" the next time the installed app opened.
         #if !DEBUG
         if let launchedAt = previousSessionStart() {
-            // macOS writes a crash report for every real crash (and a hang report when a frozen
-            // app is force quit). No report means the session ended some other way — Force Quit,
-            // a restart, a power loss, a kill — and there's nothing useful to send.
+            // macOS writes a crash report for every real crash, and sometimes a hang report when
+            // a frozen app is force quit. Attach it when there is one. Without one, still ask:
+            // a freeze that ended in Force Quit is worth hearing about, and only the person knows.
+            let subtitle: String
+            let summary: String?
             if let log = CrashLogFinder.newestLog(since: launchedAt) {
-                let subtitle = String(localized: "The previous session ended unexpectedly. Nothing is uploaded automatically — choose an option below if you’d like to share details.", comment: "Post-crash prompt subtitle after unclean quit.")
-                pendingCrashReport = CrashReport(subtitle: subtitle, metricKitSummary: log.summary)
+                subtitle = String(localized: "The previous session ended unexpectedly. Nothing is uploaded automatically — choose an option below if you’d like to share details.", comment: "Post-crash prompt subtitle after unclean quit.")
+                summary = log.summary
+            } else {
+                subtitle = String(localized: "Dinky didn’t quit normally last time, and macOS didn’t record a crash. If it froze and you had to force quit it, tell us what you were doing. Nothing is uploaded automatically.", comment: "Post-crash prompt subtitle after unclean quit with no macOS crash report.")
+                summary = nil
             }
+            pendingCrashReport = CrashReport(subtitle: subtitle, metricKitSummary: summary)
         }
         writeSentinel()
         #endif
@@ -152,7 +158,7 @@ final class DiagnosticsReporter: NSObject, ObservableObject {
         if let s = report.metricKitSummary, !s.isEmpty {
             return "## Apple diagnostic summary\n\n\(s)\n\n"
         }
-        return String(localized: "Previous session ended unexpectedly; no Apple diagnostic payload is attached yet.\n\n", comment: "Crash body note when MetricKit summary is unavailable.")
+        return String(localized: "Previous session ended without a normal quit, and macOS recorded no crash report for it (a force quit, restart or power loss leaves none). If Dinky froze, what were you doing when it did?\n\n", comment: "Crash body note when no macOS crash report or MetricKit summary is available.")
     }
 
     // MARK: - Shared diagnostic text + URL builders

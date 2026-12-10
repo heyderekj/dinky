@@ -357,6 +357,9 @@ struct PostCrashReportSheet: View {
         if report.subtitle.contains("Crash diagnostics from Apple") {
             return String(localized: "Crash diagnostics", comment: "Post-crash sheet title when Apple diagnostics present.")
         }
+        if (report.metricKitSummary ?? "").isEmpty {
+            return String(localized: "Dinky didn’t quit normally", comment: "Post-crash sheet title when macOS recorded no crash.")
+        }
         return String(localized: "Dinky crashed last time", comment: "Post-crash sheet title for generic crash.")
     }
 
