@@ -25,6 +25,23 @@ private actor AsyncSemaphore {
     }
 }
 
+/// Resumes a continuation with whichever answer comes first; later ones are refused.
+private final class ResumeOnce<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Never>?
+    init(_ continuation: CheckedContinuation<T, Never>) { self.continuation = continuation }
+    /// `false` when an earlier answer already won.
+    @discardableResult
+    func resume(_ value: T) -> Bool {
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        lock.unlock()
+        c?.resume(returning: value)
+        return c != nil
+    }
+}
+
 @MainActor
 final class ContentViewModel: ObservableObject {
     @Published var items: [ImageItem] = []
@@ -1201,7 +1218,7 @@ final class ContentViewModel: ObservableObject {
         // Encode into a private folder and pick the final name only when moving the result into
         // place: two files in one batch can want the same output name (photo.jpg and photo.png →
         // photo-dinky.webp), and checking for a free name up front let both write to the same file.
-        let stagingDir = Self.makeStagingDirectory(near: outputURL)
+        let stagingDir = await Self.makeStagingDirectory(near: outputURL)
         defer { try? FileManager.default.removeItem(at: stagingDir) }
         do {
             let result = try await CompressionService.shared.compress(
@@ -1261,19 +1278,32 @@ final class ContentViewModel: ObservableObject {
     /// A private folder on the same volume as `destination` when the system offers one, so moving
     /// the result into place is a rename. Staging in the boot volume's temp folder meant writing
     /// every result to an external drive or share twice. Falls back to the temp folder.
-    private static func makeStagingDirectory(near destination: URL) -> URL {
-        let fm = FileManager.default
-        if let dir = try? fm.url(
-            for: .itemReplacementDirectory,
-            in: .userDomainMask,
-            appropriateFor: destination.deletingLastPathComponent(),
-            create: true
-        ) {
-            return dir
+    ///
+    /// Asked off the main thread, and given up on after a moment: on iCloud Drive, file-provider
+    /// folders (Dropbox, Google Drive, OneDrive) and network shares the system can take a long
+    /// time to answer, and asking from the main thread froze the whole window (issue #57).
+    private static func makeStagingDirectory(near destination: URL) async -> URL {
+        let folder = destination.deletingLastPathComponent()
+        let nearby: URL? = await withCheckedContinuation { continuation in
+            let once = ResumeOnce(continuation)
+            DispatchQueue.global(qos: .userInitiated).async {
+                let dir = try? FileManager.default.url(
+                    for: .itemReplacementDirectory,
+                    in: .userDomainMask,
+                    appropriateFor: folder,
+                    create: true
+                )
+                // Too late: the temp folder is already in use, so don't leave this one behind.
+                if !once.resume(dir), let dir { try? FileManager.default.removeItem(at: dir) }
+            }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 2) {
+                once.resume(nil)
+            }
         }
-        let dir = fm.temporaryDirectory
+        if let nearby { return nearby }
+        let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("dinky_out_\(UUID().uuidString)", isDirectory: true)
-        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
 
@@ -1680,7 +1710,7 @@ final class ContentViewModel: ObservableObject {
         )
         // Always a private temp file; `finalizeKeptOutput` picks the free name when it moves it in,
         // so two jobs wanting the same output name can't write into one file.
-        let workDir = Self.makeStagingDirectory(near: finalURL)
+        let workDir = await Self.makeStagingDirectory(near: finalURL)
         let workURL = workDir
             .appendingPathComponent("dinky_vid_\(UUID().uuidString)")
             .appendingPathExtension(finalURL.pathExtension.isEmpty ? "mp4" : finalURL.pathExtension)
@@ -1810,7 +1840,7 @@ final class ContentViewModel: ObservableObject {
         )
         // Always a private temp file (see video): `music.mp3` and `music.m4a` both become
         // `music-dinky.m4a`, and converting both at once into that one path corrupted or failed them.
-        let workDir = Self.makeStagingDirectory(near: finalURL)
+        let workDir = await Self.makeStagingDirectory(near: finalURL)
         let workURL = workDir
             .appendingPathComponent("dinky_aud_\(UUID().uuidString)")
             .appendingPathExtension(targetFormat.fileExtension)
