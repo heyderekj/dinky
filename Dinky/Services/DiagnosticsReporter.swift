@@ -47,18 +47,46 @@ final class DiagnosticsReporter: NSObject, ObservableObject {
 
         try? FileManager.default.createDirectory(at: appSupportDinkyURL, withIntermediateDirectories: true)
 
-        // Stopping a run in Xcode kills the app without a clean quit, so in debug builds every
-        // relaunch would otherwise be reported as a crash.
+        // Debug builds leave the sentinel alone entirely. Stopping a run in Xcode kills the app
+        // without a clean quit, and Debug and Release share this folder, so a sentinel written by
+        // a Debug run used to show up as a "crash" the next time the installed app opened.
         #if !DEBUG
-        if FileManager.default.fileExists(atPath: sentinelURL.path) {
-            let subtitle = String(localized: "The previous session ended unexpectedly. Nothing is uploaded automatically — choose an option below if you’d like to share details.", comment: "Post-crash prompt subtitle after unclean quit.")
-            pendingCrashReport = CrashReport(subtitle: subtitle, metricKitSummary: nil)
+        if let launchedAt = previousSessionStart() {
+            // macOS writes a crash report for every real crash (and a hang report when a frozen
+            // app is force quit). No report means the session ended some other way — Force Quit,
+            // a restart, a power loss, a kill — and there's nothing useful to send.
+            if let log = CrashLogFinder.newestLog(since: launchedAt) {
+                let subtitle = String(localized: "The previous session ended unexpectedly. Nothing is uploaded automatically — choose an option below if you’d like to share details.", comment: "Post-crash prompt subtitle after unclean quit.")
+                pendingCrashReport = CrashReport(subtitle: subtitle, metricKitSummary: log.summary)
+            }
         }
+        writeSentinel()
         #endif
 
-        FileManager.default.createFile(atPath: sentinelURL.path, contents: Data(), attributes: nil)
-
         applyCrashReportingPreference()
+    }
+
+    /// When the session that left the sentinel started, or `nil` if the last quit was clean.
+    /// Older builds wrote an empty file; its creation date is the launch time.
+    private func previousSessionStart() -> Date? {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: sentinelURL.path) else { return nil }
+        if let data = try? Data(contentsOf: sentinelURL),
+           let info = try? JSONDecoder().decode(SentinelInfo.self, from: data) {
+            return info.launchedAt
+        }
+        let attrs = try? fm.attributesOfItem(atPath: sentinelURL.path)
+        return (attrs?[.creationDate] as? Date) ?? Date().addingTimeInterval(-7 * 86_400)
+    }
+
+    private func writeSentinel() {
+        let info = SentinelInfo(launchedAt: Date())
+        let data = (try? JSONEncoder().encode(info)) ?? Data()
+        FileManager.default.createFile(atPath: sentinelURL.path, contents: data, attributes: nil)
+    }
+
+    private struct SentinelInfo: Codable {
+        var launchedAt: Date
     }
 
     func clearSentinel() {
@@ -262,5 +290,100 @@ extension DiagnosticsReporter: MXMetricManagerSubscriber {
         Task { @MainActor in
             self.ingestDiagnosticPayloads(payloads)
         }
+    }
+}
+
+// MARK: - macOS crash reports
+
+/// Finds the crash or hang report macOS wrote for Dinky and boils it down to what a bug report
+/// needs: the exception, and the top of the thread that crashed. Read locally; nothing is sent.
+enum CrashLogFinder {
+    struct Found {
+        var url: URL
+        var summary: String
+    }
+
+    static var reportFolders: [URL] {
+        let logs = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Logs/DiagnosticReports", isDirectory: true)
+        return [logs, logs.appendingPathComponent("Retired", isDirectory: true)]
+    }
+
+    /// The newest Dinky report written at or after `date` (a minute of slack for clock rounding).
+    static func newestLog(since date: Date, in folders: [URL] = reportFolders) -> Found? {
+        let fm = FileManager.default
+        let cutoff = date.addingTimeInterval(-60)
+        var best: (url: URL, date: Date)?
+        for folder in folders {
+            guard let names = try? fm.contentsOfDirectory(atPath: folder.path) else { continue }
+            for name in names where isDinkyReport(name) {
+                let url = folder.appendingPathComponent(name)
+                guard let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
+                    .contentModificationDate, modified >= cutoff else { continue }
+                if best == nil || modified > best!.date { best = (url, modified) }
+            }
+        }
+        guard let best else { return nil }
+        return Found(url: best.url, summary: summarize(fileAt: best.url))
+    }
+
+    /// `Dinky-2026-12-07-142407.ips`, `Dinky_2026-12-07-142407_Mac.hang`, older `.crash` files.
+    static func isDinkyReport(_ name: String) -> Bool {
+        let ext = (name as NSString).pathExtension.lowercased()
+        guard ["ips", "crash", "hang", "spin"].contains(ext) else { return false }
+        return name.hasPrefix("Dinky-") || name.hasPrefix("Dinky_")
+    }
+
+    static func summarize(fileAt url: URL) -> String {
+        let name = url.lastPathComponent
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            return "macOS report: \(name) (couldn't be read)"
+        }
+        return summarize(ipsText: text, fileName: name)
+    }
+
+    /// An `.ips` file is a one-line JSON header followed by a JSON body. Anything else (older
+    /// `.crash`, `.hang`) is plain text: keep its first lines.
+    static func summarize(ipsText text: String, fileName: String) -> String {
+        var lines = ["macOS report: \(fileName)"]
+        let parts = text.split(separator: "\n", maxSplits: 1).map(String.init)
+        guard parts.count == 2,
+              let header = try? JSONSerialization.jsonObject(with: Data(parts[0].utf8)) as? [String: Any],
+              let body = try? JSONSerialization.jsonObject(with: Data(parts[1].utf8)) as? [String: Any]
+        else {
+            lines.append(String(text.prefix(3000)))
+            return lines.joined(separator: "\n")
+        }
+        if let version = header["app_version"] as? String { lines.append("Version: \(version)") }
+        if let time = header["timestamp"] as? String { lines.append("Time: \(time)") }
+        if let os = header["os_version"] as? String { lines.append("OS: \(os)") }
+        if let exc = body["exception"] as? [String: Any] {
+            let parts = ["type", "signal", "subtype"].compactMap { exc[$0] as? String }
+            if !parts.isEmpty { lines.append("Exception: \(parts.joined(separator: " · "))") }
+        }
+        if let term = body["termination"] as? [String: Any] {
+            let parts = [term["namespace"] as? String, term["indicator"] as? String].compactMap { $0 }
+            if !parts.isEmpty { lines.append("Termination: \(parts.joined(separator: " · "))") }
+        }
+        if let asi = body["asi"] as? [String: Any] {
+            for (_, value) in asi { if let msgs = value as? [String] { lines += msgs.map { "Message: \($0)" } } }
+        }
+        let images = (body["usedImages"] as? [[String: Any]]) ?? []
+        if let threads = body["threads"] as? [[String: Any]] {
+            let faulting = body["faultingThread"] as? Int
+            let thread = faulting.flatMap { threads.indices.contains($0) ? threads[$0] : nil }
+                ?? threads.first { ($0["triggered"] as? Bool) == true }
+            if let thread, let frames = thread["frames"] as? [[String: Any]] {
+                lines.append("Crashed thread\(faulting.map { " \($0)" } ?? ""):")
+                for (i, frame) in frames.prefix(20).enumerated() {
+                    let imageIndex = frame["imageIndex"] as? Int
+                    let image = imageIndex.flatMap { images.indices.contains($0) ? images[$0]["name"] as? String : nil } ?? "?"
+                    let symbol = frame["symbol"] as? String
+                    let offset = (frame["symbolLocation"] as? Int) ?? (frame["imageOffset"] as? Int) ?? 0
+                    lines.append("\(i)  \(image)  \(symbol.map { "\($0) + \(offset)" } ?? "0x" + String(offset, radix: 16))")
+                }
+            }
+        }
+        return lines.joined(separator: "\n")
     }
 }
