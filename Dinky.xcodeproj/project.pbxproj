@@ -56,6 +56,7 @@
 		FD000001000000000000000 /* DroppedItemsReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD000001100000000000000 /* DroppedItemsReader.swift */; };
 		HM000001000000000000001 /* Help.md in Resources */ = {isa = PBXBuildFile; fileRef = HMVGRP00000000000000001 /* Help.md */; };
 		HS000001000000000000001 /* HistorySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = HS100001000000000000001 /* HistorySheet.swift */; };
+		PG000001000000000000001 /* PageImagesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = PG100001000000000000001 /* PageImagesSheet.swift */; };
 		HW000001000000000000001 /* HelpWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = HW100001000000000000001 /* HelpWindow.swift */; };
 		ICAT00000100000000000001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = ICATREF0000000000000001 /* InfoPlist.xcstrings */; };
 		ICFR0000010000000000001 /* ImageCompressionFormatResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = ICFR1000010000000000001 /* ImageCompressionFormatResolver.swift */; };
@@ -79,6 +80,7 @@
 		UB000001000000000000001 /* UpdateBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = UB100001000000000000001 /* UpdateBanner.swift */; };
 		UC000001000000000000001 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = UC100001000000000000001 /* UpdateChecker.swift */; };
 		UD000001000000000000001 /* URLDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = UD100001000000000000001 /* URLDownloader.swift */; };
+		PF000001000000000000001 /* PageImageFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = PF100001000000000000001 /* PageImageFinder.swift */; };
 		WR000001000000000000001 /* WatchRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = WR100001000000000000001 /* WatchRegistry.swift */; };
 		XTBLD00000000000000001 /* PDFScanDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = XTREF00000000000000001 /* PDFScanDetectionTests.swift */; };
 /* End PBXBuildFile section */
@@ -143,6 +145,7 @@
 		HMZH0000000000000000001 /* Help.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = Help.md; path = "zh-Hans.lproj/Help.md"; sourceTree = "<group>"; };
 		HMZHT000000000000000001 /* Help.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = Help.md; path = "zh-Hant.lproj/Help.md"; sourceTree = "<group>"; };
 		HS100001000000000000001 /* HistorySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistorySheet.swift; sourceTree = "<group>"; };
+		PG100001000000000000001 /* PageImagesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageImagesSheet.swift; sourceTree = "<group>"; };
 		HW100001000000000000001 /* HelpWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpWindow.swift; sourceTree = "<group>"; };
 		ICATREF0000000000000001 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		ICFR1000010000000000001 /* ImageCompressionFormatResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageCompressionFormatResolver.swift; sourceTree = "<group>"; };
@@ -166,6 +169,7 @@
 		UB100001000000000000001 /* UpdateBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateBanner.swift; sourceTree = "<group>"; };
 		UC100001000000000000001 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		UD100001000000000000001 /* URLDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDownloader.swift; sourceTree = "<group>"; };
+		PF100001000000000000001 /* PageImageFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageImageFinder.swift; sourceTree = "<group>"; };
 		WR100001000000000000001 /* WatchRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRegistry.swift; sourceTree = "<group>"; };
 		XTPRD00000000000000001 /* DinkyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DinkyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		XTREF00000000000000001 /* PDFScanDetectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFScanDetectionTests.swift; sourceTree = "<group>"; };
@@ -227,6 +231,7 @@
 				RB100001000000000000001 /* ReviewPromptBanner.swift */,
 				IPS10001000000000000001 /* ImagePreviewSheet.swift */,
 				HS100001000000000000001 /* HistorySheet.swift */,
+				PG100001000000000000001 /* PageImagesSheet.swift */,
 				BC100001000000000000001 /* BatchCompletionSummarySheet.swift */,
 				CRD100001000000000000001 /* CompressionResultDetailSheets.swift */,
 				HW100001000000000000001 /* HelpWindow.swift */,
@@ -327,6 +332,7 @@
 				UC100001000000000000001 /* UpdateChecker.swift */,
 				CU100001000000000000001 /* CompressionUndo.swift */,
 				UD100001000000000000001 /* URLDownloader.swift */,
+				PF100001000000000000001 /* PageImageFinder.swift */,
 				LL100001000000000000001 /* LaunchAtLoginManager.swift */,
 				DP100001000000000000001 /* DockPresenceManager.swift */,
 				ICFR1000010000000000001 /* ImageCompressionFormatResolver.swift */,
@@ -528,11 +534,13 @@
 				CI000001000000000000001 /* ClipboardImporter.swift in Sources */,
 				CU000001000000000000001 /* CompressionUndo.swift in Sources */,
 				UD000001000000000000001 /* URLDownloader.swift in Sources */,
+				PF000001000000000000001 /* PageImageFinder.swift in Sources */,
 				LL000001000000000000001 /* LaunchAtLoginManager.swift in Sources */,
 				DP000001000000000000001 /* DockPresenceManager.swift in Sources */,
 				FW000001000000000000001 /* FolderWatcher.swift in Sources */,
 				IPS00001000000000000001 /* ImagePreviewSheet.swift in Sources */,
 				HS000001000000000000001 /* HistorySheet.swift in Sources */,
+				PG000001000000000000001 /* PageImagesSheet.swift in Sources */,
 				BC000001000000000000001 /* BatchCompletionSummarySheet.swift in Sources */,
 				CRD000001000000000000001 /* CompressionResultDetailSheets.swift in Sources */,
 				CPAAPP001000000000000001 /* CompressionPreset+App.swift in Sources */,

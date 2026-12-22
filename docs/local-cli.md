@@ -79,6 +79,7 @@ dinky compress-video <file>... [options]
 - `--remove-audio` / `--keep-audio`
 - `--max-height` — max output height (lines)
 - `--max-fps` `60|30|24|15` — cap output frame rate when source runs higher
+- `--max-size-mb` — keep each video under this many megabytes (1 MB = 1,000,000 bytes). Lowers quality, then resolution if needed
 - `--no-fps-cap` — keep source frame rate (overrides preset)
 - `--smart-quality` / `--no-smart-quality`
 - `-o`, `--output-dir`, `--json`, `--collision-style`, `--collision-pattern`
@@ -86,7 +87,7 @@ dinky compress-video <file>... [options]
 
 ### JSON schema — `dinky.video.compress/1.0.0`
 
-Each result adds: `durationSeconds`, `effectiveCodec`, `isHDR`, `videoContentType`.
+Each result adds: `durationSeconds`, `effectiveCodec`, `isHDR`, `videoContentType`, and with a size limit `overSizeLimit` (true when the video couldn't fit).
 
 ---
 
@@ -216,6 +217,7 @@ HTTP **200** if all files OK, **422** if any failed (image/video/PDF). **503** i
   "removeAudio": false,
   "maxHeight": 1080,
   "maxFPS": 30,
+  "maxSizeMB": 25,
   "fpsCapEnabled": true,
   "smartQuality": true
 }

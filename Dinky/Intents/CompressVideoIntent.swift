@@ -53,6 +53,7 @@ struct CompressVideoIntent: AppIntent {
                 maxResolutionLines: settings.maxResolutionLines,
                 maxFPSEnabled: settings.fpsCapEnabled,
                 storedMaxFPS: settings.fpsCap,
+                maxFileSizeMB: settings.maxFileSizeMB,
                 outputURL: tmpOut,
                 videoContentType: nil,
                 progressHandler: nil

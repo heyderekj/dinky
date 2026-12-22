@@ -161,6 +161,7 @@ struct SidebarView: View {
         .animation(.easeInOut(duration: 0.2), value: prefs.videoMaxResolutionLines)
         .animation(.easeInOut(duration: 0.2), value: prefs.videoMaxFPSEnabled)
         .animation(.easeInOut(duration: 0.2), value: prefs.videoMaxFPS)
+        .animation(.easeInOut(duration: 0.2), value: prefs.videoMaxFileSizeEnabled)
         .animation(.easeInOut(duration: 0.2), value: prefs.sidebarSimpleMode)
         .animation(.easeInOut(duration: 0.2), value: scopeRaw)
         .accessibilityLabel(String(localized: "Compression settings", comment: "VoiceOver: sidebar."))
@@ -1087,6 +1088,33 @@ struct SidebarView: View {
 
         SettingsSectionDivider()
 
+        settingsSubHeader(icon: "gauge.with.dots.needle.67percent", String(localized: "Max file size", comment: "Sidebar Video: size limit subsection header."))
+        Toggle(String(localized: "Limit file size", comment: "Settings UI."), isOn: Binding(
+            get: { prefs.videoMaxFileSizeEnabled }, set: { prefs.videoMaxFileSizeEnabled = $0 }
+        )).toggleStyle(.switch).font(.system(size: 11))
+        if prefs.videoMaxFileSizeEnabled {
+            VStack(alignment: .leading, spacing: 8) {
+                settingsChipGrid(
+                    presets: settingsVideoMaxFileSizePresets,
+                    current: prefs.videoMaxFileSizeMB
+                ) { prefs.videoMaxFileSizeMB = $0 }
+                HStack(spacing: 6) {
+                    TextField("10", value: Binding(
+                        get: { prefs.videoMaxFileSizeMB }, set: { prefs.videoMaxFileSizeMB = VideoSizeLimit.clampMB($0) }
+                    ), format: .number)
+                    .textFieldStyle(.roundedBorder).frame(width: 70)
+                    Text(String(localized: "MB", comment: "Unit: megabytes.")).font(.system(size: 10)).foregroundStyle(.secondary)
+                }
+                settingsHelperText(String(localized: "Lowers quality first, then resolution if it has to. Long videos lose the most.", comment: "Video size limit helper."))
+            }
+            .transition(.asymmetric(
+                insertion: .move(edge: .top).combined(with: .opacity.animation(.easeInOut(duration: 0.15).delay(0.1))),
+                removal:   .move(edge: .top).combined(with: .opacity.animation(.easeIn(duration: 0.08)))
+            ))
+        }
+
+        SettingsSectionDivider()
+
         settingsSubHeader(icon: "speaker.wave.2", "Audio")
         Toggle("Strip audio track", isOn: Binding(
             get: { prefs.videoRemoveAudio }, set: { prefs.videoRemoveAudio = $0 }
@@ -1272,8 +1300,9 @@ struct SidebarView: View {
                     let fpsCap = preset.videoMaxFPSEnabled
                         ? " · max \(VideoFPSCapPreset.normalizeStored(preset.videoMaxFPS)) fps"
                         : ""
+                    let sizeCap = preset.videoMaxFileSizeEnabled ? " · ≤\(preset.videoMaxFileSizeMB) MB" : ""
                     summaryRow("video",
-                               "\(vidCodec.chipLabel) · \(resCap)\(fpsCap)\(preset.videoRemoveAudio ? " · no audio" : "")")
+                               "\(vidCodec.chipLabel) · \(resCap)\(fpsCap)\(sizeCap)\(preset.videoRemoveAudio ? " · no audio" : "")")
                 }
                 if preset.applies(to: .audio) {
                     let audioFmt = AudioConversionFormat(rawValue: preset.audioFormatRaw) ?? .aacM4A

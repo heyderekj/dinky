@@ -25,6 +25,7 @@ Sie müssen die App nicht zuerst öffnen. Wählen Sie, was zu Ihrer Arbeitsweise
 - **Drag & Drop** auf das Dinky-Fenster oder das Dock-Symbol.
 - **Dateien öffnen…** – „{{SK_OPEN_FILES}}“ zum Auswählen aus einem Blatt.
 - **Zwischenablage komprimieren** – „{{SK_PASTE}}“ fügt eine unterstützte **Datei** ein, die im Finder kopiert wurde (Bilder, Videos, PDFs) oder **Rohbilddaten** (PNG/TIFF aus Screenshots oder Browsern).
+- **Webadresse einfügen** – Ein Link zu einem Bild, Video oder PDF wird geladen und komprimiert. Ein Link zu einer Webseite listet deren Bilder auf, die schwersten zuerst, damit du auswählen kannst. Bilder, die ein Skript hinzufügt, können fehlen.
 - **Rechtsklick im Finder → Dienste → Mit Dinky komprimieren** – funktioniert bei Auswahlen jeder Größe.
 - **Beobachten Sie einen Ordner** – Dinky komprimiert alles Neue, das darin landet. (Siehe *Ordner überwachen* unten.)
 - **Schnellaktion** – Weisen Sie „Mit Dinky komprimieren“ in den Systemeinstellungen → Tastatur → Tastaturkürzel → Dienste eine Tastenkombination zu.
@@ -62,7 +63,7 @@ Drei Optionen im Klartext: **Bild**, **Video**, **PDF**. Wählen Sie eine pro Ka
 Schalten Sie **Einstellungen → Allgemein → Einfache Seitenleiste verwenden** aus (oder schalten Sie einzelne Abschnitte ein), um alle Steuerelemente anzuzeigen:
 
 - **Bilder** – Format, Inhaltshinweis (Foto/Illustration/Screenshot), maximale Breite, maximale Dateigröße.
-- **Videos** – Codec-Familie (H.264 / HEVC / AV1), Qualitätsstufe, Strip-Audio.
+- **Videos** – Codec-Familie (H.264 / HEVC / AV1), Qualitätsstufe, Strip-Audio. Für ein Upload-Limit schalte **Begrenzen Sie die Dateigröße** ein und wähle z. B. 10 MB; Dinky senkt zuerst die Qualität und nur wenn nötig die Auflösung.
 - **PDFs** – Text und Links bleiben erhalten oder für die kleinstmögliche Datei auf Bilder reduziert.
 
 ---

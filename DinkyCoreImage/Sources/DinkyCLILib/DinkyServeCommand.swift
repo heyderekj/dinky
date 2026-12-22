@@ -32,6 +32,8 @@ struct DinkyServeVideoCompressBody: Codable {
     var fpsCapEnabled: Bool?
     /// When set, enables cap with this frame rate (60 / 30 / 24 / 15); normalized if needed.
     var maxFPS: Int?
+    /// Size limit in megabytes (1 MB = 1,000,000 bytes).
+    var maxSizeMB: Int?
     var smartQuality: Bool?
 }
 
@@ -346,6 +348,7 @@ public enum DinkyServeCommand {
         }
         if let r = msg.removeAudio { o.removeAudio = r }
         o.maxResolutionLines = msg.maxHeight
+        o.maxFileSizeMB = msg.maxSizeMB
         if let en = msg.fpsCapEnabled {
             o.fpsCapEnabled = en
             if en, let mf = msg.maxFPS {

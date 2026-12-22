@@ -239,6 +239,9 @@ public enum DinkyCLIPresetSupport: Sendable {
             o.fpsCapEnabled = p.videoMaxFPSEnabled
             o.fpsCap = VideoFPSCapPreset.normalizeStored(p.videoMaxFPS)
         }
+        if !explicit.contains("maxSize") {
+            o.maxFileSizeMB = p.videoMaxFileSizeEnabled ? p.videoMaxFileSizeMB : nil
+        }
         if !explicit.contains("smartQuality") { o.smartQuality = p.smartQuality }
         if !explicit.contains("collisionStyle") {
             o.collisionStyle = CollisionNamingStyle(rawValue: p.collisionNamingStyleRaw) ?? .finderDuplicate

@@ -1140,6 +1140,9 @@ private struct PresetsTab: View {
                     )
                 )
             }
+            if preset.videoMaxFileSizeEnabled {
+                parts.append(String(localized: "≤\(String(preset.videoMaxFileSizeMB)) MB", comment: "Preset list: target file size cap."))
+            }
             if preset.videoRemoveAudio {
                 parts.append(String(localized: "no audio", comment: "Preset list: audio stripped."))
             }
@@ -1797,6 +1800,27 @@ private struct PresetsTab: View {
                 settingsHelperText(String(localized: "Lowers output FPS when the source runs faster than the cap (great for screen recordings). Source timing is unchanged when it is already at or below this rate.", comment: "Settings UI: video FPS cap helper."))
             } else {
                 settingsHelperText(String(localized: "Off keeps the source frame rate.", comment: "Settings UI: FPS cap off."))
+            }
+
+            SettingsSectionDivider()
+
+            settingsSubHeader(icon: "gauge.with.dots.needle.67percent", String(localized: "Max file size", comment: "Settings UI: Media video subsection."))
+            Toggle(String(localized: "Limit file size", comment: "Settings UI."), isOn: binding(\.videoMaxFileSizeEnabled, snapshot: snapshot))
+            if liveVideo.videoMaxFileSizeEnabled {
+                settingsChipGrid(
+                    presets: settingsVideoMaxFileSizePresets,
+                    current: liveVideo.videoMaxFileSizeMB
+                ) { set(\.videoMaxFileSizeMB, to: $0, for: snapshot) }
+                HStack(spacing: 6) {
+                    TextField("", value: Binding(
+                        get: { (prefs.savedPresets.first(where: { $0.id == snapshot.id }) ?? snapshot).videoMaxFileSizeMB },
+                        set: { set(\.videoMaxFileSizeMB, to: VideoSizeLimit.clampMB($0), for: snapshot) }
+                    ), format: .number)
+                        .textFieldStyle(.roundedBorder).frame(width: 80)
+                        .labelsHidden()
+                    Text(String(localized: "MB", comment: "Unit abbreviation for megabytes.")).foregroundStyle(.secondary)
+                }
+                settingsHelperText(String(localized: "Lowers quality first, then resolution if it has to. Long videos lose the most.", comment: "Video size limit helper."))
             }
 
             SettingsSectionDivider()

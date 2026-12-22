@@ -15,6 +15,8 @@ struct CompressionResult {
     var videoContentType: VideoContentType? = nil
     var videoIsHDR: Bool = false
     var videoEffectiveCodec: VideoCodecFamily? = nil
+    /// A size limit was set and the video couldn't fit under it.
+    var videoMissedSizeLimit: Bool = false
     /// Duration in seconds when the job was audio (or reuse for display).
     var audioDurationSeconds: Double? = nil
     var usedFirstFrameOnly: Bool = false
@@ -201,6 +203,7 @@ actor CompressionService {
         maxResolutionLines: Int? = nil,
         maxFPSEnabled: Bool = false,
         storedMaxFPS: Int = VideoFPSCapPreset.defaultStoredFPS,
+        maxFileSizeMB: Int? = nil,
         outputURL: URL,
         videoContentType: VideoContentType? = nil,
         progressHandler: (@Sendable (Float) -> Void)? = nil
@@ -214,6 +217,7 @@ actor CompressionService {
             maxResolutionLines: maxResolutionLines,
             maxFPSEnabled: maxFPSEnabled,
             storedMaxFPS: storedMaxFPS,
+            maxFileSizeMB: maxFileSizeMB,
             outputURL: outputURL,
             videoContentType: videoContentType,
             progressHandler: progressHandler
@@ -232,6 +236,7 @@ actor CompressionService {
         maxResolutionLines: Int? = nil,
         maxFPSEnabled: Bool = false,
         storedMaxFPS: Int = VideoFPSCapPreset.defaultStoredFPS,
+        maxFileSizeMB: Int? = nil,
         outputURL: URL,
         videoContentType: VideoContentType? = nil,
         progressHandler: (@Sendable (Float) -> Void)? = nil
@@ -252,6 +257,7 @@ actor CompressionService {
             maxResolutionLines: maxResolutionLines,
             maxFPSEnabled: maxFPSEnabled,
             storedMaxFPS: storedMaxFPS,
+            maxFileSizeMB: maxFileSizeMB,
             outputURL: outputURL,
             progressHandler: progressHandler
         )
@@ -268,7 +274,8 @@ actor CompressionService {
             videoDuration: resolved.durationSeconds,
             videoContentType: videoContentType,
             videoIsHDR: resolved.isHDR,
-            videoEffectiveCodec: resolved.codec
+            videoEffectiveCodec: resolved.codec,
+            videoMissedSizeLimit: resolved.missedSizeLimit
         )
     }
 

@@ -25,6 +25,7 @@ Je hoeft de app niet eerst te openen. Kies wat bij uw manier van werken past.
 - **Drag & drop** naar het Dinky-venster of het Dock-pictogram.
 - **Bestanden openen…** — `{{SK_OPEN_FILES}}` om uit een blad te kiezen.
 - **Klembordcompressie** — `{{SK_PASTE}}` plakt een ondersteund **bestand** gekopieerd in Finder (afbeeldingen, video's, PDF's) of **onbewerkte afbeelding**-gegevens (PNG/TIFF van schermafbeeldingen of browsers).
+- **Een webadres plakken** — Een link naar een afbeelding, video of PDF wordt gedownload en gecomprimeerd. Een link naar een webpagina toont de afbeeldingen, de zwaarste eerst, zodat je kunt kiezen. Afbeeldingen die een script toevoegt, kunnen ontbreken.
 - **Klik met de rechtermuisknop in Finder → Services → Comprimeren met Dinky** — werkt op selecties van elk formaat.
 - **Bekijk een map** — Dinky comprimeert alles wat erin terechtkomt. (Zie *Bekijkmappen* hieronder.)
 - **Snelle actie** — wijs een sneltoets toe aan "Comprimeren met Dinky" in Systeeminstellingen → Toetsenbord → Sneltoetsen → Services.
@@ -62,7 +63,7 @@ Drie keuzes in duidelijke taal: **Afbeelding**, **Video**, **PDF**. Kies er éé
 Schakel **Instellingen → Algemeen → Eenvoudige zijbalk gebruiken** uit (of schakel afzonderlijke secties in) om elk besturingselement zichtbaar te maken:
 
 - **Afbeeldingen** — formaat, inhoudstip (foto/illustratie/screenshot), maximale breedte, maximale bestandsgrootte.
-- **Video's** — codecfamilie (H.264 / HEVC / AV1), kwaliteitslaag, stripaudio.
+- **Video's** — codecfamilie (H.264 / HEVC / AV1), kwaliteitslaag, stripaudio. Voor een uploadlimiet zet je **Beperk de bestandsgrootte** aan en kies je bijvoorbeeld 10 MB; Dinky verlaagt eerst de kwaliteit en alleen als het moet de resolutie.
 - **PDF's** — behoud tekst en links, of maak afbeeldingen plat voor een zo klein mogelijk bestand.
 
 ---

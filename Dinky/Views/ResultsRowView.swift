@@ -302,6 +302,9 @@ struct ResultsRowView: View {
         if item.mediaType == .image, showsImageFormatConversionChip {
             base += ", " + imageFormatConversionAccessibilityLabel()
         }
+        if let mb = item.missedVideoSizeLimitMB, case .done = item.status {
+            base += ", " + overSizeLimitText(mb)
+        }
         if item.mediaType == .video {
             base += ", " + videoExportPolicyAccessibilityLabel()
         }
@@ -471,6 +474,10 @@ struct ResultsRowView: View {
                 if let secs = item.videoDuration {
                     mediaChip(formattedDuration(secs))
                         .help(String(localized: "Duration", comment: "Tooltip for video duration chip."))
+                }
+                if let mb = item.missedVideoSizeLimitMB, case .done = item.status {
+                    mediaChip(overSizeLimitText(mb))
+                        .help(String(localized: "This is the smallest Dinky could make it without cutting it short.", comment: "Tooltip: video still over the size limit."))
                 }
                 mediaChip(videoExportPolicyChipText())
                     .fixedSize()
@@ -785,6 +792,13 @@ struct ResultsRowView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
         .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.secondary.opacity(0.35)))
+    }
+
+    private func overSizeLimitText(_ mb: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "Over %lld MB", comment: "Results row chip: the video didn't fit under the size limit."),
+            Int64(mb)
+        )
     }
 
     private func mediaChip(_ label: String) -> some View {

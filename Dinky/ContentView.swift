@@ -68,6 +68,8 @@ final class ContentViewModel: ObservableObject {
             self?.notice = nil
         }
     }
+    /// Web pages whose images are waiting to be shown, first one first.
+    @Published var pagesToScan: [PageImagesRequest] = []
     /// True after the user stopped a run early; shows **Continue** to resume pending files.
     @Published var compressionInterrupted: Bool = false
     /// When manual mode is off, shows **Compress Now** after Undo from the batch sheet (undo does not auto-start a run).
@@ -405,6 +407,14 @@ final class ContentViewModel: ObservableObject {
         enqueue(urls, force: force, fromWatchFolder: fromWatchFolder, fromDropzone: fromDropzone) { self.activePresetID(for: $0) }
     }
 
+    /// Queues images already downloaded from a web page. Like any downloaded link, results go to
+    /// Downloads when saving "next to the original", and the temporary source is cleaned up.
+    func addDownloadedImages(_ files: [URL], request: PageImagesRequest) {
+        let preset = request.presetID.flatMap { id in prefs.savedPresets.first(where: { $0.id == id }) }
+        let presetID = preset?.applies(to: .image) == true ? preset?.id : nil
+        enqueue(files, force: request.force, fromWatchFolder: false, fromURLDownload: true) { _ in presetID }
+    }
+
     func activePresetID(for url: URL) -> UUID? {
         ActivePresetResolver.presetID(
             activePresetID: prefs.activePresetID,
@@ -422,6 +432,7 @@ final class ContentViewModel: ObservableObject {
         force: Bool,
         fromWatchFolder: Bool,
         fromDropzone: Bool = false,
+        fromURLDownload: Bool = false,
         presetFor: (URL) -> UUID?
     ) -> [UUID] {
         var seen = Set<String>()
@@ -451,6 +462,7 @@ final class ContentViewModel: ObservableObject {
         }.sorted { $0.originalSize < $1.originalSize }
         if force { new.forEach { $0.forceCompress = true } }
         if fromWatchFolder { new.forEach { $0.ingestedFromWatchFolder = true } }
+        if fromURLDownload { new.forEach { $0.isURLDownloadSource = true } }
         if fromDropzone { new.forEach { $0.ingestedFromDropzone = true } }
         items.append(contentsOf: new)
         classifyInBackground(new.filter { $0.mediaType == .image })
@@ -777,6 +789,14 @@ final class ContentViewModel: ObservableObject {
                     }
                 } catch is CancellationError {
                     await MainActor.run { self.remove(item) }
+                } catch URLDownloaderError.htmlPage where !fromDropzone {
+                    // A page, not a file: swap the row for a list of the page's images.
+                    await MainActor.run {
+                        guard self.items.contains(where: { $0.id == item.id }) else { return }
+                        self.remove(item)
+                        self.pagesToScan.append(PageImagesRequest(pageURL: url, force: force, presetID: presetID))
+                        DockPresenceManager.showMainWindow()
+                    }
                 } catch {
                     await MainActor.run {
                         guard let idx = self.items.firstIndex(where: { $0.id == item.id }) else { return }
@@ -1695,6 +1715,8 @@ final class ContentViewModel: ObservableObject {
         let resolutionCap: Int? = capEnabled ? capLines : nil
         let fpsCapOn = preset?.videoMaxFPSEnabled ?? prefs.videoMaxFPSEnabled
         let fpsCapStored = VideoFPSCapPreset.normalizeStored(preset?.videoMaxFPS ?? prefs.videoMaxFPS)
+        let sizeLimitOn = preset?.videoMaxFileSizeEnabled ?? prefs.videoMaxFileSizeEnabled
+        let sizeLimitMB: Int? = sizeLimitOn ? (preset?.videoMaxFileSizeMB ?? prefs.videoMaxFileSizeMB) : nil
         CompressionTiming.logReproContext(
             media: "video",
             smartQuality: smartQ,
@@ -1734,6 +1756,7 @@ final class ContentViewModel: ObservableObject {
                 maxResolutionLines: resolutionCap,
                 maxFPSEnabled: fpsCapOn,
                 storedMaxFPS: fpsCapStored,
+                maxFileSizeMB: sizeLimitMB,
                 outputURL: workURL,
                 videoContentType: smartContentType,
                 progressHandler: progressHandler
@@ -1744,11 +1767,17 @@ final class ContentViewModel: ObservableObject {
             item.videoDuration = result.videoDuration
             item.detectedVideoContentType = result.videoContentType
             item.videoIsHDR = result.videoIsHDR
+            item.missedVideoSizeLimitMB = result.videoMissedSizeLimit ? sizeLimitMB : nil
+            // A 10.2 MB video brought under a 10 MB limit is the point, however little it saved.
+            let broughtUnderLimit = sizeLimitMB.map {
+                let limit = VideoSizeLimit.bytes(fromMB: $0)
+                return result.originalSize > limit && outSize <= limit
+            } ?? false
             let outcome = CompressionOutcomeDecider.decide(
                 originalBytes: result.originalSize,
                 outputBytes: outSize,
                 minimumSavingsPercent: prefs.minimumSavingsPercent,
-                forced: wasForced
+                forced: wasForced || broughtUnderLimit
             )
             switch outcome {
             case .zeroGain:
@@ -2130,8 +2159,17 @@ struct ContentView: View {
         vm.pendingBatchSummary = nil
         batchSummaryFollowUp = nil
         pendingCompressionConfirmation = nil
+        vm.pagesToScan = []
         vm.undoErrorMessage = nil
         diagnostics.pendingCrashReport = nil
+    }
+
+    /// The first waiting page. Closing its sheet moves on to the next.
+    private var pageToScan: Binding<PageImagesRequest?> {
+        Binding(
+            get: { vm.pagesToScan.first },
+            set: { if $0 == nil, !vm.pagesToScan.isEmpty { vm.pagesToScan.removeFirst() } }
+        )
     }
 
     private var isUndoErrorAlertPresented: Binding<Bool> {
@@ -2425,6 +2463,9 @@ struct ContentView: View {
                 }
             )
             .environmentObject(prefs)
+        }
+        .sheet(item: pageToScan) { request in
+            PageImagesSheet(request: request) { vm.addDownloadedImages($0, request: request) }
         }
         .onChange(of: vm.pendingBatchSummary?.id) { _, newId in
             if newId == nil {

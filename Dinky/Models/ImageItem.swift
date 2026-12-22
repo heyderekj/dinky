@@ -54,6 +54,8 @@ final class CompressionItem: ObservableObject, Identifiable {
     @Published var detectedVideoContentType: VideoContentType? = nil
     /// True when the source carried HDR (HLG / PQ / Dolby Vision) and the export preserved it.
     @Published var videoIsHDR: Bool = false
+    /// The size limit (MB) this video couldn't fit under, or nil.
+    @Published var missedVideoSizeLimitMB: Int? = nil
     /// True when a multi-frame source (e.g. GIF) was compressed using only the first frame.
     @Published var usedFirstFrameOnly: Bool = false
     /// Set when an image was resized by the percentage scale or width limit.

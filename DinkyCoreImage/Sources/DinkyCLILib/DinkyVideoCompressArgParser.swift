@@ -88,6 +88,13 @@ public enum DinkyVideoCompressArgParser {
                 case "--no-fps-cap":
                     o.fpsCapEnabled = false
                     explicit.insert("maxFps")
+                case "--max-size-mb":
+                    i += 1
+                    guard i < n, let mb = Int(args[i]), (1...10_000).contains(mb) else {
+                        throw DinkyCLIParseError(message: "invalid --max-size-mb (use a whole number from 1 to 10000)")
+                    }
+                    o.maxFileSizeMB = mb
+                    explicit.insert("maxSize")
                 case "--no-smart-quality":
                     o.smartQuality = false
                     explicit.insert("smartQuality")

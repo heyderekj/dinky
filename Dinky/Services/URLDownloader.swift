@@ -4,7 +4,7 @@ import os.log
 
 private let urlDownloadLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Dinky", category: "URLDownloader")
 
-/// Direct `http(s)` media downloads for drag-and-drop / paste. No HTML scraping.
+/// Direct `http(s)` media downloads for drag-and-drop / paste. Web pages throw `htmlPage`; see ``PageImageFinder``.
 enum URLDownloader {
 
     static let maxBytes: Int64 = 500 * 1024 * 1024
@@ -205,7 +205,7 @@ enum URLDownloaderError: LocalizedError {
         case .serverError(let c):
             return String(localized: "The server returned an error (\(c)).", comment: "Link download error; argument is an HTTP status code.")
         case .htmlPage:
-            return String(localized: "That link points to a webpage, not an image, video, or PDF. Try copying the image address instead.", comment: "Link download error.")
+            return String(localized: "That link is a web page. Paste it into Dinky’s main window to see its images.", comment: "Link download error.")
         case .unsupportedType:
             return String(localized: "That file type isn’t supported by Dinky.", comment: "Link download error.")
         case .tooLarge:
