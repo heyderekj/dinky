@@ -15,26 +15,32 @@ struct RecognizedLine: Sendable {
 /// from Swift tasks, enough pages at once held every thread that work needed, so none of them could finish and the
 /// batch stopped (#59). Here the blocking call gets a thread of its own. If one still doesn't come back, the page
 /// times out, and no new page starts until the stuck one returns.
+///
+/// The first page can take over a minute while macOS prepares its text model, longer on a busy Mac, so pages get
+/// `setupTimeout` until one has been read.
 final class PDFTextRecognizer: Sendable {
     typealias Recognize = @Sendable (CGImage, [String], Cancellation) throws -> [RecognizedLine]
 
     static let shared = PDFTextRecognizer(
         limit: max(1, min(4, ProcessInfo.processInfo.activeProcessorCount)),
         timeout: 120,
+        setupTimeout: 300,
         recognize: recognizeWithVision
     )
 
     /// How many pages may be in memory and in recognition at once, across all documents.
     let limit: Int
     private let timeout: TimeInterval
+    private let setupTimeout: TimeInterval
     private let recognize: Recognize
     private let slots: Slots
     private let queue = DispatchQueue(label: "dinky.pdf.ocr", qos: .userInitiated, attributes: .concurrent)
     private let calls = OSAllocatedUnfairLock(initialState: Calls())
 
-    init(limit: Int, timeout: TimeInterval, recognize: @escaping Recognize) {
+    init(limit: Int, timeout: TimeInterval, setupTimeout: TimeInterval? = nil, recognize: @escaping Recognize) {
         self.limit = limit
         self.timeout = timeout
+        self.setupTimeout = setupTimeout ?? timeout
         self.recognize = recognize
         slots = Slots(free: limit)
     }
@@ -73,8 +79,11 @@ final class PDFTextRecognizer: Sendable {
     private func start(_ page: PageImage, languages: [String], answer: FirstAnswer<[RecognizedLine]>, cancellation: Cancellation) {
         let id = UUID()
         queue.async { [self] in
-            calls.withLock { _ = $0.running.insert(id) }
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) { [self] in
+            let allowed = calls.withLock { state -> TimeInterval in
+                state.running.insert(id)
+                return state.ready.contains(languages) ? timeout : setupTimeout
+            }
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + allowed) { [self] in
                 let isStuck = calls.withLock { state in
                     guard state.running.contains(id) else { return false }
                     state.stuck.insert(id)
@@ -85,9 +94,11 @@ final class PDFTextRecognizer: Sendable {
                 cancellation.cancel()
             }
             let result = Result { try recognize(page.image, languages, cancellation) }
+            let isRead = (try? result.get()) != nil
             calls.withLock { state in
                 state.running.remove(id)
                 state.stuck.remove(id)
+                if isRead { state.ready.insert(languages) }
             }
             answer.give(result)
         }
@@ -111,6 +122,8 @@ final class PDFTextRecognizer: Sendable {
         var running: Set<UUID> = []
         /// Past the time limit and still not back.
         var stuck: Set<UUID> = []
+        /// Languages that have read a page, so their model is prepared.
+        var ready: Set<[String]> = []
     }
 
     /// A decoded page never changes, so it can cross threads.

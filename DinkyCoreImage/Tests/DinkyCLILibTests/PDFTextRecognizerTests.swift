@@ -63,6 +63,52 @@ final class PDFTextRecognizerTests: XCTestCase {
         XCTAssertEqual(PDFDocument(url: out)?.pageCount, 5)
     }
 
+    /// macOS prepares its text model during the first page, which can outlast the usual limit.
+    func testFirstPageGetsTimeForSetup() async throws {
+        let recognizer = PDFTextRecognizer(limit: 1, timeout: 0.3, setupTimeout: 30) { _, _, _ in
+            Thread.sleep(forTimeInterval: 1)
+            return []
+        }
+        let source = try makePDF(pages: 1)
+        let out = Self.temporaryPDF()
+        defer { [source, out].forEach { try? FileManager.default.removeItem(at: $0) } }
+        try await PDFOCRService.makeSearchableCopy(sourceURL: source, outputURL: out, languages: [],
+                                                   recognizer: recognizer, progressHandler: { _, _ in })
+        await assertStalls(source, recognizer)
+    }
+
+    /// Text whose box is too short or too narrow for the font still has to be searchable, and in place.
+    func testEveryRecognizedLineIsInTheSearchableText() async throws {
+        let page = CGSize(width: 612, height: 792)
+        let expected: [(text: String, rect: CGRect)] = [
+            ("Sample page 12 of file D", CGRect(x: 72, y: 700, width: 221, height: 21.4)),
+            ("A long line of filler that runs on past the width of its box", CGRect(x: 72, y: 600, width: 290, height: 12)),
+            ("Short", CGRect(x: 72, y: 500, width: 90, height: 14)),
+            ("HEADLINE", CGRect(x: 72, y: 300, width: 400, height: 90)),
+        ]
+        let recognizer = PDFTextRecognizer(limit: 1, timeout: 60) { _, _, _ in
+            expected.map { line in
+                RecognizedLine(text: line.text, box: CGRect(x: line.rect.minX / page.width, y: line.rect.minY / page.height,
+                                                            width: line.rect.width / page.width,
+                                                            height: line.rect.height / page.height))
+            }
+        }
+        let source = try makePDF(pages: 1, size: page)
+        let out = Self.temporaryPDF()
+        defer { [source, out].forEach { try? FileManager.default.removeItem(at: $0) } }
+        try await PDFOCRService.makeSearchableCopy(sourceURL: source, outputURL: out, languages: [],
+                                                   recognizer: recognizer, progressHandler: { _, _ in })
+        let doc = try XCTUnwrap(PDFDocument(url: out))
+        let result = try XCTUnwrap(doc.page(at: 0))
+        for line in expected {
+            let match = try XCTUnwrap(doc.findString(line.text, withOptions: []).first, "\(line.text) is missing")
+            let bounds = match.bounds(for: result)
+            XCTAssertEqual(bounds.minX, line.rect.minX, accuracy: 6, line.text)
+            XCTAssertEqual(bounds.maxX, line.rect.maxX, accuracy: 6, line.text)
+            XCTAssertEqual(bounds.midY, line.rect.midY, accuracy: line.rect.height / 2, line.text)
+        }
+    }
+
     func testCancellingDoesNotWaitForAStuckPage() async throws {
         let gate = DispatchSemaphore(value: 0)
         defer { gate.signal() }
@@ -111,9 +157,9 @@ final class PDFTextRecognizerTests: XCTestCase {
         FileManager.default.temporaryDirectory.appendingPathComponent("dinky-ocr-test-\(UUID().uuidString).pdf")
     }
 
-    private func makePDF(pages: Int) throws -> URL {
+    private func makePDF(pages: Int, size: CGSize = CGSize(width: 100, height: 100)) throws -> URL {
         let url = Self.temporaryPDF()
-        var box = CGRect(x: 0, y: 0, width: 100, height: 100)
+        var box = CGRect(origin: .zero, size: size)
         let ctx = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
         for _ in 0..<pages {
             ctx.beginPDFPage(nil)

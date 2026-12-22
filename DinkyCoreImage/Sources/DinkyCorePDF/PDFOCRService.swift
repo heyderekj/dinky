@@ -126,11 +126,7 @@ public enum PDFOCRService: Sendable {
         }
 
         ctx.beginPDFPage(nil)
-        ctx.saveGState()
-        ctx.translateBy(x: 0, y: mediaBox.height)
-        ctx.scaleBy(x: 1, y: -1)
-        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: mediaBox.width, height: mediaBox.height))
-        ctx.restoreGState()
+        ctx.draw(cgImage, in: mediaBox)
 
         ctx.saveGState()
         for line in lines {
@@ -152,24 +148,22 @@ public enum PDFOCRService: Sendable {
         return data as Data
     }
 
+    /// Draws `text` as one line stretched to fill `rect`. Laying it out as a paragraph dropped whatever didn't fit
+    /// the box, and Vision's boxes are often a hair too short or narrow for the system font.
     private static func drawInvisibleText(_ text: String, in rect: CGRect, context ctx: CGContext) {
         guard rect.width > 0.5, rect.height > 0.5 else { return }
-        let fontSize = max(3, min(rect.height * 0.85, 48))
-        let font = NSFont.systemFont(ofSize: fontSize)
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byWordWrapping
-        paragraph.alignment = .left
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .paragraphStyle: paragraph,
-        ]
-        let attributed = NSAttributedString(string: text, attributes: attrs)
-        let framesetter = CTFramesetterCreateWithAttributedString(attributed)
-        let path = CGPath(rect: rect, transform: nil)
-        let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: attributed.length), path, nil)
+        let font = NSFont.systemFont(ofSize: max(3, rect.height * 0.85))
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
+        var descent: CGFloat = 0
+        let width = CTLineGetTypographicBounds(line, nil, &descent, nil)
+        guard width > 0 else { return }
         ctx.saveGState()
         ctx.setTextDrawingMode(.invisible)
-        CTFrameDraw(frame, ctx)
+        ctx.textMatrix = .identity
+        ctx.translateBy(x: rect.minX, y: rect.minY + descent)
+        ctx.scaleBy(x: rect.width / width, y: 1)
+        ctx.textPosition = .zero
+        CTLineDraw(line, ctx)
         ctx.restoreGState()
     }
 }
