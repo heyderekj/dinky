@@ -17,6 +17,13 @@ final class VideoSizeLimitTests: XCTestCase {
         XCTAssertEqual(VideoSizeLimit.bytes(fromMB: 0), 1_000_000)
     }
 
+    func testAudioComesOutOfTheVideoBudget() {
+        let silent = VideoSizeLimit.videoBytes(limitBytes: 10_000_000, durationSeconds: 90, hasAudio: false)
+        let withSound = VideoSizeLimit.videoBytes(limitBytes: 10_000_000, durationSeconds: 90, hasAudio: true)
+        XCTAssertEqual(silent - withSound, 1_800_000)
+        XCTAssertGreaterThan(VideoSizeLimit.videoBytes(limitBytes: 1_000_000, durationSeconds: 3600, hasAudio: true), 0)
+    }
+
     func testRoomyLimitKeepsFullSize() {
         XCTAssertEqual(heights(mb: 25, seconds: 30).first, 1080)
     }

@@ -288,6 +288,7 @@ public enum VideoCompressor: Sendable {
                 * quality.targetSizeFactor(for: effectiveCodec, sourceIsHEVC: primarySub == kCMVideoCodecType_HEVC)
         )
         if let sizeLimit {
+            let audioTracks = removeAudio ? [] : try await asset.loadTracks(withMediaType: .audio)
             let missed = try await exportUnderSizeLimit(
                 sizeLimit,
                 usualBytes: usualBytes,
@@ -297,7 +298,7 @@ public enum VideoCompressor: Sendable {
                 duration: duration,
                 sourceFPS: nominalFPS,
                 cappedFPS: effectiveFPSCap,
-                hasAudio: !removeAudio,
+                hasAudio: !audioTracks.isEmpty,
                 codec: effectiveCodec,
                 // Balanced tops out at 1080p with or without a limit.
                 maxHeight: maxResolutionLines ?? (quality == .medium ? 1080 : nil),
@@ -397,7 +398,11 @@ public enum VideoCompressor: Sendable {
             }
             session.shouldOptimizeForNetworkUse = true
             // A ceiling, not a size to fill: a roomy limit shouldn't make a bigger file than no limit.
-            session.fileLengthLimit = min(usualBytes, Int64(Double(limit) * VideoSizeLimit.headroom))
+            session.fileLengthLimit = min(
+                usualBytes,
+                VideoSizeLimit.videoBytes(limitBytes: limit, durationSeconds: seconds, hasAudio: hasAudio)
+            )
+            // Multi-pass stays off: with a tight limit it can produce a far bigger file.
             let scale = Double(lines) / Double(max(1, min(width, height)))
             if cappedFPS != nil || scale < 1 {
                 session.videoComposition = try await makeVideoComposition(
