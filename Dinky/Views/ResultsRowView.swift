@@ -24,7 +24,6 @@ struct ResultsRowView: View {
         shouldReduceMotion ? .linear(duration: 0.18) : .spring(response: 0.42, dampingFraction: 0.86)
     }
     @State private var showingError = false
-    @State private var showingPreview = false
     @State private var showingSkippedInfo = false
     @State private var showingZeroGainInfo = false
 
@@ -82,9 +81,6 @@ struct ResultsRowView: View {
                 CompressionErrorDetailView(filename: item.filename, error: error)
             }
         }
-        .sheet(isPresented: $showingPreview) {
-            ImagePreviewSheet(item: item)
-        }
         .sheet(isPresented: $showingSkippedInfo) {
             if case .skipped(let savedPercent, let threshold) = item.status {
                 CompressionSkippedDetailView(
@@ -112,7 +108,6 @@ struct ResultsRowView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .dinkyPrepareQuit)) { _ in
             showingError = false
-            showingPreview = false
             showingSkippedInfo = false
             showingZeroGainInfo = false
         }
@@ -696,7 +691,7 @@ struct ResultsRowView: View {
             HStack(spacing: 6) {
                 if item.mediaType == .image {
                     Button {
-                        showingPreview = true
+                        ImagePreviewWindow.show(item)
                     } label: {
                         Image(systemName: "eye")
                             .font(.caption.weight(.medium))
