@@ -451,16 +451,16 @@ struct ResultsRowView: View {
                 mediaChip(String(localized: "pdf", comment: "Results row: generic PDF chip until page count is known."))
                     .help(String(localized: "PDF document", comment: "Tooltip for generic PDF type chip."))
             }
+            // Stays at every width, like a missed size limit: without it the row looks like a normal result.
+            if item.pdfOCRFailed, case .done = item.status {
+                mediaChip(String(localized: "Not searchable", comment: "Results row chip: OCR failed on this scanned PDF, so it has no text layer."), color: .orange)
+                    .help(String(localized: "Text recognition didn't finish, so this scan was compressed without searchable text.", comment: "Tooltip: Not searchable chip."))
+            }
             if !compact {
                 mediaChip(pdfExportPolicyChipText())
                     .fixedSize()
                     .help(pdfExportPolicyChipTooltip())
                     .accessibilityLabel(pdfExportPolicyAccessibilityLabel())
-                if item.pdfOCRFailed, case .done = item.status {
-                    mediaChip(String(localized: "Not searchable", comment: "Results row chip: OCR failed on this scanned PDF, so it has no text layer."))
-                        .fixedSize()
-                        .help(String(localized: "Text recognition didn't finish, so this scan was compressed without searchable text.", comment: "Tooltip: Not searchable chip."))
-                }
             }
         } else if item.mediaType == .video {
             if let type = item.detectedVideoContentType {
@@ -614,10 +614,7 @@ struct ResultsRowView: View {
                                 .symbolEffect(.rotate, options: .repeating)
                                 .accessibilityHidden(true)
                         }
-                        ProgressView(value: progress, total: 1)
-                            .scaleEffect(0.72)
-                            .frame(width: 52)
-                            .tint(Self.progressBarTint)
+                        RowProgressBar(value: progress, tint: Self.progressBarTint)
                     }
                     .animation(rowProgressAnimation, value: progress)
                     Text("\(Int((progress * 100).rounded(.towardZero)))%")
@@ -633,9 +630,11 @@ struct ResultsRowView: View {
                                 .symbolEffect(.rotate, options: .repeating)
                                 .accessibilityHidden(true)
                         }
-                        ProgressView()
-                            .scaleEffect(0.65)
-                            .tint(Self.progressBarTint)
+                        if shouldReduceMotion {
+                            ProgressView()
+                                .scaleEffect(0.65)
+                                .tint(Self.progressBarTint)
+                        }
                     }
                     Text(String(localized: "Fetching", comment: "Download status indeterminate size."))
                         .font(.caption)
@@ -667,10 +666,7 @@ struct ResultsRowView: View {
                                         .symbolEffect(.rotate, options: .repeating)
                                         .accessibilityHidden(true)
                                 }
-                                ProgressView(value: p, total: 1)
-                                    .scaleEffect(0.72)
-                                    .frame(width: 52)
-                                    .tint(Self.progressBarTint)
+                                RowProgressBar(value: p, tint: Self.progressBarTint)
                             }
                             .animation(rowProgressAnimation, value: p)
                             Text("\(Int((p * 100).rounded(.towardZero)))%")
@@ -697,9 +693,11 @@ struct ResultsRowView: View {
                                 .symbolEffect(.rotate, options: .repeating)
                                 .accessibilityHidden(true)
                         }
-                        ProgressView()
-                            .scaleEffect(0.65)
-                            .tint(Self.progressBarTint)
+                        if shouldReduceMotion {
+                            ProgressView()
+                                .scaleEffect(0.65)
+                                .tint(Self.progressBarTint)
+                        }
                         Text(String(localized: "Working", comment: "Compression in progress label."))
                     }
                     .help(String(localized: "Compression in progress", comment: "Tooltip for processing row."))
@@ -931,5 +929,28 @@ private struct FileTypeIcon: View {
                 .foregroundStyle(color)
         }
         .frame(width: 28, height: 24)
+    }
+}
+
+/// A thin progress bar drawn in SwiftUI. `ProgressView` is an AppKit control underneath, and it announces every new
+/// value to accessibility in the middle of a redraw, which could send the window into an endless update loop.
+/// The percentage beside it says the same to VoiceOver.
+struct RowProgressBar: View {
+    let value: Double
+    let tint: Color
+    var width: CGFloat? = 38
+    var height: CGFloat = 4
+
+    var body: some View {
+        Capsule()
+            .fill(Color.primary.opacity(0.12))
+            .overlay {
+                Capsule()
+                    .fill(tint)
+                    .scaleEffect(x: min(1, max(0, value)), anchor: .leading)
+            }
+            .clipShape(Capsule())
+            .frame(width: width, height: height)
+            .accessibilityHidden(true)
     }
 }

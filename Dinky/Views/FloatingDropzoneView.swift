@@ -416,9 +416,7 @@ private struct WorkingCard: View {
                 }
                 .font(.caption.monospacedDigit())
             }
-            ProgressView(value: fraction)
-                .progressViewStyle(.linear)
-                .tint(DropZoneStyle.gradientColors[0])
+            RowProgressBar(value: fraction, tint: DropZoneStyle.gradientColors[0], width: nil, height: 6)
                 .animation(.easeOut(duration: 0.3), value: fraction)
         }
         .padding(18)
