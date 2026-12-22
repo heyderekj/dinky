@@ -43,6 +43,13 @@ final class PageImagesModel: ObservableObject {
     }
 
     private func insert(_ image: PageImage) {
+        // One row per picture: its heaviest size is the one worth starting from.
+        if let old = images.firstIndex(where: { $0.variantKey == image.variantKey }) {
+            let lighter = images[old].bytes < image.bytes ? images.remove(at: old) : image
+            try? FileManager.default.removeItem(at: lighter.fileURL)
+            if lighter.id == image.id { return }
+            if selected.remove(lighter.id) != nil { selected.insert(image.id) }
+        }
         let at = images.firstIndex { $0.bytes < image.bytes } ?? images.endIndex
         images.insert(image, at: at)
         if image.bytes >= Self.heavyBytes { selected.insert(image.id) }

@@ -18,10 +18,11 @@ final class VideoSizeLimitTests: XCTestCase {
     }
 
     func testAudioComesOutOfTheVideoBudget() {
-        let silent = VideoSizeLimit.videoBytes(limitBytes: 10_000_000, durationSeconds: 90, hasAudio: false)
-        let withSound = VideoSizeLimit.videoBytes(limitBytes: 10_000_000, durationSeconds: 90, hasAudio: true)
+        let silent = VideoSizeLimit.videoBytes(limitBytes: 10_000_000, durationSeconds: 90, hasAudio: false, codec: .h264)
+        let withSound = VideoSizeLimit.videoBytes(limitBytes: 10_000_000, durationSeconds: 90, hasAudio: true, codec: .h264)
         XCTAssertEqual(silent - withSound, 1_800_000)
-        XCTAssertGreaterThan(VideoSizeLimit.videoBytes(limitBytes: 1_000_000, durationSeconds: 3600, hasAudio: true), 0)
+        // Never asks for less than the encoder can do (200 kbps for an hour).
+        XCTAssertEqual(VideoSizeLimit.videoBytes(limitBytes: 1_000_000, durationSeconds: 3600, hasAudio: true, codec: .h264), 90_000_000)
     }
 
     func testRoomyLimitKeepsFullSize() {

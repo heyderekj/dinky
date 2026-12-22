@@ -289,7 +289,7 @@ public enum VideoCompressor: Sendable {
         )
         if let sizeLimit {
             let audioTracks = removeAudio ? [] : try await asset.loadTracks(withMediaType: .audio)
-            let missed = try await exportUnderSizeLimit(
+            let fitted = try await exportUnderSizeLimit(
                 sizeLimit,
                 usualBytes: usualBytes,
                 asset: exportAsset,
@@ -300,6 +300,7 @@ public enum VideoCompressor: Sendable {
                 cappedFPS: effectiveFPSCap,
                 hasAudio: !audioTracks.isEmpty,
                 codec: effectiveCodec,
+                isHDR: isHDR,
                 // Balanced tops out at 1080p with or without a limit.
                 maxHeight: maxResolutionLines ?? (quality == .medium ? 1080 : nil),
                 outputURL: outputURL,
@@ -307,9 +308,9 @@ public enum VideoCompressor: Sendable {
             )
             return ResolvedExport(
                 durationSeconds: CMTimeGetSeconds(duration),
-                codec: effectiveCodec,
+                codec: fitted.codec,
                 isHDR: isHDR,
-                missedSizeLimit: missed
+                missedSizeLimit: fitted.missed
             )
         }
 
@@ -355,7 +356,7 @@ public enum VideoCompressor: Sendable {
         )
     }
 
-    /// Tries one output height after another until the whole video fits. Returns true when even the
+    /// Tries one output height after another until the whole video fits. `missed` means even the
     /// smallest try is over the limit; the smallest complete try is kept either way.
     private static func exportUnderSizeLimit(
         _ limit: Int64,
@@ -368,10 +369,11 @@ public enum VideoCompressor: Sendable {
         cappedFPS: Int?,
         hasAudio: Bool,
         codec: VideoCodecFamily,
+        isHDR: Bool,
         maxHeight: Int?,
         outputURL: URL,
         progressHandler: (@Sendable (Float) -> Void)?
-    ) async throws -> Bool {
+    ) async throws -> (missed: Bool, codec: VideoCodecFamily) {
         let transform = try await sourceTrack.load(.preferredTransform)
         let size = try await sourceTrack.load(.naturalSize).applying(transform)
         let width = Int(abs(size.width)), height = Int(abs(size.height))
@@ -388,9 +390,13 @@ public enum VideoCompressor: Sendable {
             maxHeight: maxHeight
         )
 
+        var attempts = heights.map { (lines: $0, codec: codec) }
+        // Apple's HEVC encoder stops shrinking sooner than its H.264 one. HDR has to stay HEVC.
+        if codec == .hevc, !isHDR, let last = heights.last { attempts.append((last, .h264)) }
+
         // `outputURL` always holds the smallest complete export so far.
-        var smallest: Int64?
-        for lines in heights {
+        var smallest: (bytes: Int64, codec: VideoCodecFamily)?
+        for (lines, codec) in attempts {
             try Task.checkCancellation()
             let preset = codec == .hevc ? AVAssetExportPresetHEVCHighestQuality : AVAssetExportPresetHighestQuality
             guard let session = AVAssetExportSession(asset: asset, presetName: preset) else {
@@ -400,7 +406,7 @@ public enum VideoCompressor: Sendable {
             // A ceiling, not a size to fill: a roomy limit shouldn't make a bigger file than no limit.
             session.fileLengthLimit = min(
                 usualBytes,
-                VideoSizeLimit.videoBytes(limitBytes: limit, durationSeconds: seconds, hasAudio: hasAudio)
+                VideoSizeLimit.videoBytes(limitBytes: limit, durationSeconds: seconds, hasAudio: hasAudio, codec: codec)
             )
             // Multi-pass stays off: with a tight limit it can produce a far bigger file.
             let scale = Double(lines) / Double(max(1, min(width, height)))
@@ -425,17 +431,17 @@ public enum VideoCompressor: Sendable {
             guard CMTimeGetSeconds(exported) >= seconds - max(0.5, seconds * 0.01) else { continue }
 
             let bytes = (try? attempt.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { Int64($0) } ?? .max
-            if bytes < smallest ?? .max {
+            if bytes < smallest?.bytes ?? .max {
                 try? FileManager.default.removeItem(at: outputURL)
                 try FileManager.default.moveItem(at: attempt, to: outputURL)
-                smallest = bytes
+                smallest = (bytes, codec)
             }
-            if bytes <= limit { return false }
+            if bytes <= limit { return (false, codec) }
         }
-        guard smallest != nil else {
+        guard let smallest else {
             throw VideoCompressionError.exportFailed("This video is too long to fit under the size limit.")
         }
-        return true
+        return (true, smallest.codec)
     }
 
     /// Frame-rate cap and downscale. `scale` keeps the shape; sides are rounded to even numbers, which

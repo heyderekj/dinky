@@ -16,9 +16,11 @@ public enum VideoSizeLimit: Sendable {
 
     /// Bytes left for the picture. `AVAssetExportSession.fileLengthLimit` doesn't count audio: it gives
     /// the video nearly all of the limit, then adds the sound on top.
-    public static func videoBytes(limitBytes: Int64, durationSeconds: Double, hasAudio: Bool) -> Int64 {
+    public static func videoBytes(limitBytes: Int64, durationSeconds: Double, hasAudio: Bool, codec: VideoCodecFamily) -> Int64 {
         let audio = hasAudio ? audioBitsPerSecond * durationSeconds / 8 : 0
-        return max(50_000, Int64(Double(limitBytes) * headroom - audio))
+        // Asked for less than this, the export presets give up on the limit and make a bigger file.
+        let lowest = (codec == .hevc ? 260_000.0 : 200_000.0) * durationSeconds / 8
+        return Int64(max(lowest, Double(limitBytes) * headroom - audio))
     }
 
     /// Output heights to step through, largest first.
@@ -41,7 +43,7 @@ public enum VideoSizeLimit: Sendable {
         let top = min(shortSide, maxHeight ?? shortSide)
         let heights = [top] + ladder.filter { $0 < top }
 
-        let video = Double(videoBytes(limitBytes: limitBytes, durationSeconds: durationSeconds, hasAudio: hasAudio))
+        let video = Double(videoBytes(limitBytes: limitBytes, durationSeconds: durationSeconds, hasAudio: hasAudio, codec: codec))
             * 8 / max(0.1, durationSeconds)
         // Bits per pixel per frame below which each codec turns visibly blocky. Both sit above the
         // lowest bitrate Apple's encoder will go to at a given size, where the limit stops working.

@@ -100,6 +100,23 @@ public enum PageImageExtractor: Sendable {
         return name.isEmpty ? "image" : String(name.prefix(120))
     }
 
+    /// Same key for the sizes of one picture that site builders make (`hero-500w.jpg`, `hero-p-800.jpg`,
+    /// `hero-300x200.jpg`, `hero@2x.jpg`, `hero.jpg?w=800`), so a list can show it once. The folder
+    /// stays part of the key: two projects can each have a `gallery-01.jpg`.
+    public static func variantKey(for url: URL) -> String {
+        let ext = url.pathExtension.lowercased()
+        var stem = url.deletingPathExtension().absoluteString
+        if let query = stem.firstIndex(of: "?") { stem = String(stem[..<query]) }
+        if let re = regex(#"(?:-p-\d{3,4}|[-_]\d{2,5}x\d{2,5}|[-_]\d{3,4}w|@\dx)$"#) {
+            stem = re.stringByReplacingMatches(in: stem, range: NSRange(location: 0, length: (stem as NSString).length), withTemplate: "")
+        }
+        let sizing: Set<String> = ["w", "h", "q", "width", "height", "quality", "dpr"]
+        let query = (URLComponents(url: url, resolvingAgainstBaseURL: true)?.queryItems ?? [])
+            .filter { !sizing.contains($0.name.lowercased()) }
+            .map { "\($0.name)=\($0.value ?? "")" }
+        return ([stem, ext] + query).joined(separator: "|")
+    }
+
     /// Addresses on this Mac or the local network. A public page has no business pointing Dinky at those.
     public static func isLocalAddress(_ url: URL) -> Bool {
         guard let host = url.host()?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]")) else { return true }

@@ -99,6 +99,19 @@ final class PageImageExtractorTests: XCTestCase {
         XCTAssertEqual(name("https://x.com/"), "image")
     }
 
+    func testSizesOfOnePictureShareAKey() {
+        func key(_ s: String) -> String { PageImageExtractor.variantKey(for: URL(string: s)!) }
+        let hero = key("https://x.com/a/hero.jpg")
+        for s in ["hero-500w.jpg", "hero-p-800.jpg", "hero-300x200.jpg", "hero@2x.jpg", "hero.jpg?w=800&q=75"] {
+            XCTAssertEqual(key("https://x.com/a/" + s), hero, s)
+        }
+        for s in ["https://x.com/b/hero.jpg", "https://x.com/a/hero-01.jpg", "https://x.com/a/hero-2024.jpg", "https://x.com/a/hero.jpg?id=2"] {
+            XCTAssertNotEqual(key(s), hero, s)
+        }
+        XCTAssertNotEqual(key("https://x.com/_next/image?url=%2Fa.png&w=64"), key("https://x.com/_next/image?url=%2Fb.png&w=64"))
+        XCTAssertEqual(key("https://x.com/_next/image?url=%2Fa.png&w=64"), key("https://x.com/_next/image?url=%2Fa.png&w=828"))
+    }
+
     func testLocalAddresses() {
         for s in ["http://localhost:3000/a.png", "http://127.0.0.1/a", "http://192.168.1.1/a", "http://10.0.0.2/a", "http://172.20.0.1/a", "http://nas.local/a", "http://[::1]/a"] {
             XCTAssertTrue(PageImageExtractor.isLocalAddress(URL(string: s)!), s)

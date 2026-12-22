@@ -15,6 +15,8 @@ struct PageImagesRequest: Identifiable, Equatable {
 /// One image from a page, already downloaded.
 struct PageImage: Identifiable, @unchecked Sendable {
     let id: Int
+    /// Shared by the different sizes of one picture.
+    let variantKey: String
     let fileURL: URL
     let bytes: Int64
     let width: Int
@@ -161,6 +163,6 @@ enum PageImageFinder {
         } catch {
             return nil
         }
-        return PageImage(id: index, fileURL: file, bytes: size, width: width, height: height, thumbnail: thumbnail)
+        return PageImage(id: index, variantKey: PageImageExtractor.variantKey(for: url), fileURL: file, bytes: size, width: width, height: height, thumbnail: thumbnail)
     }
 }
