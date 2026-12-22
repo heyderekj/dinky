@@ -60,7 +60,7 @@ final class PDFTextRecognizer: Sendable {
         let answer = FirstAnswer<[RecognizedLine]>()
         let cancellation = Cancellation()
         return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[RecognizedLine], any Error>) in
                 guard answer.wait(with: continuation) else { return }
                 start(page, languages: languages, answer: answer, cancellation: cancellation)
             }
@@ -197,11 +197,11 @@ final class PDFTextRecognizer: Sendable {
             if free > 0 { free -= 1; return }
             let id = UUID()
             try await withTaskCancellationHandler {
-                try await withCheckedThrowingContinuation { continuation in
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                     if Task.isCancelled {
                         continuation.resume(throwing: CancellationError())
                     } else {
-                        line.append((id, continuation))
+                        line.append((id: id, continuation: continuation))
                     }
                 }
             } onCancel: {
