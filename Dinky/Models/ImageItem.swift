@@ -107,6 +107,8 @@ final class CompressionItem: ObservableObject, Identifiable {
     var lastPdfCompressionOCROptIn: Bool = false
     /// Last completed PDF job: Vision OCR layer was written before compression.
     var lastPdfCompressionOCRApplied: Bool = false
+    /// OCR was on for this scan but failed or stopped responding, so it was compressed without searchable text.
+    @Published var pdfOCRFailed: Bool = false
 
     /// Set when compression succeeds; cleared after undo or re-queue.
     var undoSnapshot: CompressionUndoSnapshot?

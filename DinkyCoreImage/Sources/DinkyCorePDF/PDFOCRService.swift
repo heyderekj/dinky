@@ -4,17 +4,28 @@ import CoreText
 import DinkyCoreShared
 import Foundation
 import PDFKit
-import Vision
 
 /// Adds a searchable (invisible) text layer to scanned-style PDF pages using Vision OCR.
 public enum PDFOCRService: Sendable {
     private static let renderDPI: CGFloat = 200
 
-    /// Writes a new PDF with invisible text overlaid on rasterized page content.
+    /// Writes a new PDF with invisible text overlaid on rasterized page content. Throws when the task is cancelled
+    /// or text recognition stops responding.
     public static func makeSearchableCopy(
         sourceURL: URL,
         outputURL: URL,
         languages: [String],
+        progressHandler: @escaping @Sendable (Int, Int) -> Void
+    ) async throws {
+        try await makeSearchableCopy(sourceURL: sourceURL, outputURL: outputURL, languages: languages,
+                                     recognizer: .shared, progressHandler: progressHandler)
+    }
+
+    static func makeSearchableCopy(
+        sourceURL: URL,
+        outputURL: URL,
+        languages: [String],
+        recognizer: PDFTextRecognizer,
         progressHandler: @escaping @Sendable (Int, Int) -> Void
     ) async throws {
         guard let doc = PDFDocument(url: sourceURL), doc.pageCount > 0 else {
@@ -22,33 +33,37 @@ public enum PDFOCRService: Sendable {
         }
         let total = doc.pageCount
         let langs = languages.isEmpty ? CompressionPreset.defaultPdfOCRLanguages : languages
-        let maxConcurrent = maxConcurrentPageTasks(pageCount: total)
 
         struct PagePayload: Sendable {
             let index: Int
             let pdfData: Data
         }
+        let makePage: @Sendable (Int) async throws -> PagePayload = { index in
+            try await recognizer.withSlot {
+                let data = try await Self.pdfDataForPage(at: index, of: sourceURL, languages: langs, recognizer: recognizer)
+                return PagePayload(index: index, pdfData: data)
+            }
+        }
 
+        progressHandler(0, total)
         var payloads: [PagePayload] = []
-        for start in stride(from: 0, to: total, by: maxConcurrent) {
-            let end = min(start + maxConcurrent, total)
-            try await withThrowingTaskGroup(of: PagePayload.self) { group in
-                for idx in start..<end {
-                    let url = sourceURL
-                    let langList = langs
-                    group.addTask {
-                        guard let d = PDFDocument(url: url), let page = d.page(at: idx) else {
-                            throw PDFOCRError.cannotOpenSource
-                        }
-                        let data = try Self.pdfDataForPage(page: page, languages: langList)
-                        return PagePayload(index: idx, pdfData: data)
-                    }
-                }
-                for try await p in group {
-                    payloads.append(p)
+        // Only as many pages in line as can run at once, so a long document doesn't keep the others waiting.
+        try await withThrowingTaskGroup(of: PagePayload.self) { group in
+            var next = 0
+            while next < min(recognizer.limit, total) {
+                let index = next
+                group.addTask { try await makePage(index) }
+                next += 1
+            }
+            while let page = try await group.next() {
+                payloads.append(page)
+                progressHandler(payloads.count, total)
+                if next < total {
+                    let index = next
+                    group.addTask { try await makePage(index) }
+                    next += 1
                 }
             }
-            progressHandler(end, total)
         }
         payloads.sort { $0.index < $1.index }
 
@@ -69,20 +84,22 @@ public enum PDFOCRService: Sendable {
         }
     }
 
-    private static func maxConcurrentPageTasks(pageCount: Int) -> Int {
-        let cpu = max(1, ProcessInfo.processInfo.activeProcessorCount)
-        let ramBytes = ProcessInfo.processInfo.physicalMemory
-        let memCap = max(1, min(cpu, Int(ramBytes / (512 * 1024 * 1024))))
-        return max(1, min(pageCount, memCap))
+    private static func pdfDataForPage(at index: Int, of url: URL, languages: [String],
+                                       recognizer: PDFTextRecognizer) async throws -> Data {
+        let (cgImage, mediaBox) = try renderedPage(at: index, of: url)
+        let lines = try await recognizer.lines(in: cgImage, languages: languages)
+        return try buildSinglePagePDF(mediaBox: mediaBox, cgImage: cgImage, lines: lines)
     }
 
-    private static func pdfDataForPage(page: PDFPage, languages: [String]) throws -> Data {
-        guard let cgImage = renderPageImage(page: page) else {
-            throw PDFOCRError.renderFailed
+    private static func renderedPage(at index: Int, of url: URL) throws -> (CGImage, CGRect) {
+        guard let doc = PDFDocument(url: url), let page = doc.page(at: index) else {
+            throw PDFOCRError.cannotOpenSource
         }
-        let observations = try recognizeText(cgImage: cgImage, languages: languages)
-        let mediaBox = CGRect(origin: .zero, size: PDFPageRaster.displaySize(of: page))
-        return try buildSinglePagePDF(mediaBox: mediaBox, cgImage: cgImage, observations: observations)
+        // A page doesn't keep its document alive.
+        return try withExtendedLifetime(doc) {
+            guard let image = renderPageImage(page: page) else { throw PDFOCRError.renderFailed }
+            return (image, CGRect(origin: .zero, size: PDFPageRaster.displaySize(of: page)))
+        }
     }
 
     private static func renderPageImage(page: PDFPage) -> CGImage? {
@@ -96,21 +113,10 @@ public enum PDFOCRService: Sendable {
                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage()
     }
 
-    private static func recognizeText(cgImage: CGImage, languages: [String]) throws -> [VNRecognizedTextObservation] {
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = true
-        request.recognitionLanguages = languages
-
-        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-        try handler.perform([request])
-        return request.results ?? []
-    }
-
     private static func buildSinglePagePDF(
         mediaBox: CGRect,
         cgImage: CGImage,
-        observations: [VNRecognizedTextObservation]
+        lines: [RecognizedLine]
     ) throws -> Data {
         let data = NSMutableData()
         var box = mediaBox
@@ -120,18 +126,13 @@ public enum PDFOCRService: Sendable {
         }
 
         ctx.beginPDFPage(nil)
-        ctx.saveGState()
-        ctx.translateBy(x: 0, y: mediaBox.height)
-        ctx.scaleBy(x: 1, y: -1)
-        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: mediaBox.width, height: mediaBox.height))
-        ctx.restoreGState()
+        ctx.draw(cgImage, in: mediaBox)
 
         ctx.saveGState()
-        for obs in observations {
-            guard let cand = obs.topCandidates(1).first else { continue }
-            let s = cand.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        for line in lines {
+            let s = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !s.isEmpty else { continue }
-            let n = obs.boundingBox
+            let n = line.box
             let rect = CGRect(
                 x: mediaBox.minX + n.minX * mediaBox.width,
                 y: mediaBox.minY + n.minY * mediaBox.height,
@@ -147,24 +148,22 @@ public enum PDFOCRService: Sendable {
         return data as Data
     }
 
+    /// Draws `text` as one line stretched to fill `rect`. Laying it out as a paragraph dropped whatever didn't fit
+    /// the box, and Vision's boxes are often a hair too short or narrow for the system font.
     private static func drawInvisibleText(_ text: String, in rect: CGRect, context ctx: CGContext) {
         guard rect.width > 0.5, rect.height > 0.5 else { return }
-        let fontSize = max(3, min(rect.height * 0.85, 48))
-        let font = NSFont.systemFont(ofSize: fontSize)
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byWordWrapping
-        paragraph.alignment = .left
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .paragraphStyle: paragraph,
-        ]
-        let attributed = NSAttributedString(string: text, attributes: attrs)
-        let framesetter = CTFramesetterCreateWithAttributedString(attributed)
-        let path = CGPath(rect: rect, transform: nil)
-        let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: attributed.length), path, nil)
+        let font = NSFont.systemFont(ofSize: max(3, rect.height * 0.85))
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
+        var descent: CGFloat = 0
+        let width = CTLineGetTypographicBounds(line, nil, &descent, nil)
+        guard width > 0 else { return }
         ctx.saveGState()
         ctx.setTextDrawingMode(.invisible)
-        CTFrameDraw(frame, ctx)
+        ctx.textMatrix = .identity
+        ctx.translateBy(x: rect.minX, y: rect.minY + descent)
+        ctx.scaleBy(x: rect.width / width, y: 1)
+        ctx.textPosition = .zero
+        CTLineDraw(line, ctx)
         ctx.restoreGState()
     }
 }
@@ -174,6 +173,8 @@ public enum PDFOCRError: LocalizedError, Sendable {
     case renderFailed
     case pageBuildFailed
     case writeFailed
+    /// Text recognition didn't answer in time, or an earlier page still hasn't.
+    case recognitionStalled
 
     public var errorDescription: String? {
         switch self {
@@ -181,6 +182,7 @@ public enum PDFOCRError: LocalizedError, Sendable {
         case .renderFailed: return "Could not render a PDF page for OCR."
         case .pageBuildFailed: return "Could not build an OCR PDF page."
         case .writeFailed: return "Could not write the OCR PDF."
+        case .recognitionStalled: return "Text recognition stopped responding."
         }
     }
 }

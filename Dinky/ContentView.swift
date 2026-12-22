@@ -1427,6 +1427,7 @@ final class ContentViewModel: ObservableObject {
         await MainActor.run {
             item.lastPdfCompressionOCROptIn = pdfOCREnabled
             item.lastPdfCompressionOCRApplied = false
+            item.pdfOCRFailed = false
         }
 
         if pdfOCREnabled {
@@ -1445,7 +1446,7 @@ final class ContentViewModel: ObservableObject {
                             Task { @MainActor in
                                 item.compressionStageLabel = String.localizedStringWithFormat(
                                     String(localized: "OCR page %lld of %lld", comment: "PDF OCR progress; page X of Y."),
-                                    Int64(done), Int64(total)
+                                    Int64(min(done + 1, total)), Int64(total)
                                 )
                                 let frac = Double(done) / Double(max(total, 1))
                                 item.compressionProgress = frac * 0.2
@@ -1456,7 +1457,15 @@ final class ContentViewModel: ObservableObject {
                     sourceForCompression = tmp
                     await MainActor.run { item.lastPdfCompressionOCRApplied = true }
                 } catch {
-                    // Use the original file when OCR fails.
+                    try? FileManager.default.removeItem(at: tmp)
+                    // Stopped: leave the row as it is, and the end of the batch puts it back in the queue.
+                    if Task.isCancelled { return }
+                    // Compress the original without searchable text when OCR fails; the row says so.
+                    await MainActor.run {
+                        item.pdfOCRFailed = true
+                        item.compressionStageLabel = nil
+                        item.compressionProgress = 0
+                    }
                 }
             }
         }
