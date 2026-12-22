@@ -89,16 +89,17 @@ enum PageImageFinder {
     ) async {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         await withTaskGroup(of: PageImage?.self) { group in
+            let names = PageImageExtractor.suggestedNames(for: urls)
             var waiting = Array(urls.enumerated())[...]
             for (index, url) in waiting.prefix(parallelDownloads) {
-                group.addTask { await image(at: url, index: index, page: page, folder: folder) }
+                group.addTask { await image(at: url, index: index, name: names[index], page: page, folder: folder) }
             }
             waiting = waiting.dropFirst(parallelDownloads)
             for await result in group {
                 guard !Task.isCancelled else { return }
                 await onEach(result)
                 if let (index, url) = waiting.popFirst() {
-                    group.addTask { await image(at: url, index: index, page: page, folder: folder) }
+                    group.addTask { await image(at: url, index: index, name: names[index], page: page, folder: folder) }
                 }
             }
         }
@@ -125,7 +126,7 @@ enum PageImageFinder {
         return (String(decoding: data, as: UTF8.self), http.url ?? url)
     }
 
-    private static func image(at url: URL, index: Int, page: URL, folder: URL) async -> PageImage? {
+    private static func image(at url: URL, index: Int, name: String, page: URL, folder: URL) async -> PageImage? {
         var request = URLRequest(url: url)
         // What browsers send, so a server that picks a format per visitor returns what visitors get.
         request.setValue("image/avif,image/webp,image/png,image/*;q=0.8,*/*;q=0.5", forHTTPHeaderField: "Accept")
@@ -154,9 +155,9 @@ enum PageImageFinder {
         ]
         let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
 
-        // Its own folder, so two images called `hero.jpg` keep their names.
+        // Its own folder, so two sizes of one picture can't collide.
         let own = folder.appendingPathComponent(String(index), isDirectory: true)
-        let file = own.appendingPathComponent(PageImageExtractor.suggestedName(for: url)).appendingPathExtension(ext)
+        let file = own.appendingPathComponent(name).appendingPathExtension(ext)
         do {
             try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: temp, to: file)

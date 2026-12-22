@@ -464,6 +464,11 @@ struct ResultsRowView: View {
                 mediaChip(String(localized: "video", comment: "Results row: generic video chip when content type was not classified (e.g. Smart Quality off)."))
                     .help(String(localized: "Video file", comment: "Tooltip for generic video type chip."))
             }
+            // Stays at every width: without it a miss looks like a normal result.
+            if let mb = item.missedVideoSizeLimitMB, case .done = item.status {
+                mediaChip(overSizeLimitText(mb), color: .orange)
+                    .help(String(localized: "This is the smallest Dinky could make it without cutting it short.", comment: "Tooltip: video still over the size limit."))
+            }
             if !compact {
                 if item.videoIsHDR {
                     hdrBadge
@@ -474,10 +479,6 @@ struct ResultsRowView: View {
                 if let secs = item.videoDuration {
                     mediaChip(formattedDuration(secs))
                         .help(String(localized: "Duration", comment: "Tooltip for video duration chip."))
-                }
-                if let mb = item.missedVideoSizeLimitMB, case .done = item.status {
-                    mediaChip(overSizeLimitText(mb))
-                        .help(String(localized: "This is the smallest Dinky could make it without cutting it short.", comment: "Tooltip: video still over the size limit."))
                 }
                 mediaChip(videoExportPolicyChipText())
                     .fixedSize()
@@ -801,12 +802,12 @@ struct ResultsRowView: View {
         )
     }
 
-    private func mediaChip(_ label: String) -> some View {
+    private func mediaChip(_ label: String, color: Color = .secondary) -> some View {
         Text(label)
             .lineLimit(1)
             .fixedSize()
             .font(.system(size: 9, weight: .semibold).lowercaseSmallCaps())
-            .foregroundStyle(Color.secondary)
+            .foregroundStyle(color)
             .padding(.horizontal, 5)
             .padding(.vertical, 1.5)
             .background(

@@ -100,13 +100,28 @@ public enum PageImageExtractor: Sendable {
         return name.isEmpty ? "image" : String(name.prefix(120))
     }
 
+    /// One name per address. Portfolio pages often have a `gallery-01.jpg` in every project, so a
+    /// name used by different pictures gets its folder in front: `throne-gallery-01`.
+    public static func suggestedNames(for urls: [URL]) -> [String] {
+        let names = urls.map(suggestedName(for:))
+        var pictures: [String: Set<String>] = [:]
+        for (url, name) in zip(urls, names) { pictures[name, default: []].insert(variantKey(for: url)) }
+        return zip(urls, names).map { url, name in
+            let folder = url.deletingLastPathComponent().lastPathComponent.replacingOccurrences(of: "/", with: "")
+            guard pictures[name, default: []].count > 1, !folder.isEmpty, !folder.contains("=") else { return name }
+            return "\(folder)-\(name)"
+        }
+    }
+
     /// Same key for the sizes of one picture that site builders make (`hero-500w.jpg`, `hero-p-800.jpg`,
-    /// `hero-300x200.jpg`, `hero@2x.jpg`, `hero.jpg?w=800`), so a list can show it once. The folder
+    /// `hero-300x200.jpg`, `hero@2x.jpg`, `hero.jpg?w=800`) or Cloudflare
+    /// does (`/cdn-cgi/image/width=320/hero.jpg`), so a list can show it once. The folder
     /// stays part of the key: two projects can each have a `gallery-01.jpg`.
     public static func variantKey(for url: URL) -> String {
         let ext = url.pathExtension.lowercased()
         var stem = url.deletingPathExtension().absoluteString
         if let query = stem.firstIndex(of: "?") { stem = String(stem[..<query]) }
+        stem = stem.replacingOccurrences(of: #"/cdn-cgi/image/[^/]+/"#, with: "/", options: .regularExpression)
         if let re = regex(#"(?:-p-\d{3,4}|[-_]\d{2,5}x\d{2,5}|[-_]\d{3,4}w|@\dx)$"#) {
             stem = re.stringByReplacingMatches(in: stem, range: NSRange(location: 0, length: (stem as NSString).length), withTemplate: "")
         }

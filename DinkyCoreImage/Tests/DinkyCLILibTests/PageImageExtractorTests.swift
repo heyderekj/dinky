@@ -112,6 +112,22 @@ final class PageImageExtractorTests: XCTestCase {
         XCTAssertEqual(key("https://x.com/_next/image?url=%2Fa.png&w=64"), key("https://x.com/_next/image?url=%2Fa.png&w=828"))
     }
 
+    func testCloudflareSizesShareAKeyButFoldersDoNot() {
+        func url(_ width: Int, _ path: String) -> URL {
+            URL(string: "https://x.com/cdn-cgi/image/width=\(width),format=auto,quality=80/\(path)")!
+        }
+        XCTAssertEqual(PageImageExtractor.variantKey(for: url(320, "a/icon.webp")), PageImageExtractor.variantKey(for: url(160, "a/icon.webp")))
+        XCTAssertNotEqual(PageImageExtractor.variantKey(for: url(480, "work/throne/gallery-01.webp")),
+                          PageImageExtractor.variantKey(for: url(480, "work/scenery/gallery-01.webp")))
+        XCTAssertEqual(
+            PageImageExtractor.suggestedNames(for: [
+                url(480, "work/throne/gallery-01.webp"), url(480, "work/scenery/gallery-01.webp"),
+                url(320, "a/icon.webp"), url(160, "a/icon.webp"),
+            ]),
+            ["throne-gallery-01", "scenery-gallery-01", "icon", "icon"]
+        )
+    }
+
     func testLocalAddresses() {
         for s in ["http://localhost:3000/a.png", "http://127.0.0.1/a", "http://192.168.1.1/a", "http://10.0.0.2/a", "http://172.20.0.1/a", "http://nas.local/a", "http://[::1]/a"] {
             XCTAssertTrue(PageImageExtractor.isLocalAddress(URL(string: s)!), s)
