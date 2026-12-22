@@ -307,6 +307,9 @@ struct ResultsRowView: View {
         }
         if item.mediaType == .pdf {
             base += ", " + pdfExportPolicyAccessibilityLabel()
+            if item.pdfOCRFailed, case .done = item.status {
+                base += ", " + String(localized: "Not searchable", comment: "Results row chip: OCR failed on this scanned PDF, so it has no text layer.")
+            }
         }
         if item.mediaType == .audio {
             base += ", " + audioExportPolicyAccessibilityLabel()
@@ -450,6 +453,11 @@ struct ResultsRowView: View {
                     .fixedSize()
                     .help(pdfExportPolicyChipTooltip())
                     .accessibilityLabel(pdfExportPolicyAccessibilityLabel())
+                if item.pdfOCRFailed, case .done = item.status {
+                    mediaChip(String(localized: "Not searchable", comment: "Results row chip: OCR failed on this scanned PDF, so it has no text layer."))
+                        .fixedSize()
+                        .help(String(localized: "Text recognition didn't finish, so this scan was compressed without searchable text.", comment: "Tooltip: Not searchable chip."))
+                }
             }
         } else if item.mediaType == .video {
             if let type = item.detectedVideoContentType {
