@@ -1,6 +1,7 @@
 import CoreGraphics
 @testable import DinkyCorePDF
 import Foundation
+import os
 import PDFKit
 import XCTest
 
@@ -106,6 +107,37 @@ final class PDFTextRecognizerTests: XCTestCase {
             XCTAssertEqual(bounds.minX, line.rect.minX, accuracy: 6, line.text)
             XCTAssertEqual(bounds.maxX, line.rect.maxX, accuracy: 6, line.text)
             XCTAssertEqual(bounds.midY, line.rect.midY, accuracy: line.rect.height / 2, line.text)
+        }
+    }
+
+    /// Flattening turns pages back into pictures; the recognized text has to come along, on the right page.
+    func testFlattenKeepsRecognizedText() async throws {
+        let page = CGSize(width: 612, height: 792)
+        let line = CGRect(x: 72, y: 700, width: 221, height: 21.4)
+        let next = OSAllocatedUnfairLock(initialState: 0)
+        let recognizer = PDFTextRecognizer(limit: 1, timeout: 60) { _, _, _ in
+            let number = next.withLock { n in n += 1; return n }
+            return [RecognizedLine(text: "Sample page \(number)", box: CGRect(x: line.minX / page.width, y: line.minY / page.height,
+                                                                          width: line.width / page.width,
+                                                                          height: line.height / page.height))]
+        }
+        let source = try makePDF(pages: 3, size: page)
+        let copy = Self.temporaryPDF(), out = Self.temporaryPDF()
+        defer { [source, copy, out].forEach { try? FileManager.default.removeItem(at: $0) } }
+        let text = try await PDFOCRService.makeSearchableCopy(sourceURL: source, outputURL: copy, languages: [],
+                                                              recognizer: recognizer, progressHandler: { _, _ in })
+        let result = try await DinkyPDFPipeline.compress(source: source, outputMode: .flattenPages, quality: .medium,
+                                                         grayscale: false, stripMetadata: true, outputURL: out,
+                                                         searchableText: text, qpdfBinary: nil)
+        let doc = try XCTUnwrap(PDFDocument(url: result.outputURL))
+        XCTAssertEqual(doc.pageCount, 3)
+        for index in 0..<doc.pageCount {
+            let flattened = try XCTUnwrap(doc.page(at: index))
+            XCTAssertEqual(flattened.bounds(for: .cropBox).size, page)
+            let match = try XCTUnwrap(doc.findString("Sample page \(index + 1)", withOptions: []).first)
+            XCTAssertEqual(match.pages.first, flattened)
+            XCTAssertEqual(match.bounds(for: flattened).minX, line.minX, accuracy: 6)
+            XCTAssertEqual(match.bounds(for: flattened).midY, line.midY, accuracy: line.height / 2)
         }
     }
 

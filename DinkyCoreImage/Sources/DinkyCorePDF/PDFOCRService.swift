@@ -9,25 +9,27 @@ import PDFKit
 public enum PDFOCRService: Sendable {
     private static let renderDPI: CGFloat = 200
 
-    /// Writes a new PDF with invisible text overlaid on rasterized page content. Throws when the task is cancelled
-    /// or text recognition stops responding.
+    /// Writes a new PDF with invisible text overlaid on rasterized page content, and returns that text so flattening
+    /// can put it back on its smaller pages. Throws when the task is cancelled or text recognition stops responding.
+    @discardableResult
     public static func makeSearchableCopy(
         sourceURL: URL,
         outputURL: URL,
         languages: [String],
         progressHandler: @escaping @Sendable (Int, Int) -> Void
-    ) async throws {
+    ) async throws -> PDFSearchableText {
         try await makeSearchableCopy(sourceURL: sourceURL, outputURL: outputURL, languages: languages,
                                      recognizer: .shared, progressHandler: progressHandler)
     }
 
+    @discardableResult
     static func makeSearchableCopy(
         sourceURL: URL,
         outputURL: URL,
         languages: [String],
         recognizer: PDFTextRecognizer,
         progressHandler: @escaping @Sendable (Int, Int) -> Void
-    ) async throws {
+    ) async throws -> PDFSearchableText {
         guard let doc = PDFDocument(url: sourceURL), doc.pageCount > 0 else {
             throw PDFOCRError.cannotOpenSource
         }
@@ -37,11 +39,12 @@ public enum PDFOCRService: Sendable {
         struct PagePayload: Sendable {
             let index: Int
             let pdfData: Data
+            let lines: [RecognizedLine]
         }
         let makePage: @Sendable (Int) async throws -> PagePayload = { index in
             try await recognizer.withSlot {
-                let data = try await Self.pdfDataForPage(at: index, of: sourceURL, languages: langs, recognizer: recognizer)
-                return PagePayload(index: index, pdfData: data)
+                let page = try await Self.searchablePage(at: index, of: sourceURL, languages: langs, recognizer: recognizer)
+                return PagePayload(index: index, pdfData: page.data, lines: page.lines)
             }
         }
 
@@ -82,13 +85,14 @@ public enum PDFOCRService: Sendable {
         guard out.write(to: outputURL) else {
             throw PDFOCRError.writeFailed
         }
+        return PDFSearchableText(pages: payloads.map(\.lines))
     }
 
-    private static func pdfDataForPage(at index: Int, of url: URL, languages: [String],
-                                       recognizer: PDFTextRecognizer) async throws -> Data {
+    private static func searchablePage(at index: Int, of url: URL, languages: [String],
+                                       recognizer: PDFTextRecognizer) async throws -> (data: Data, lines: [RecognizedLine]) {
         let (cgImage, mediaBox) = try renderedPage(at: index, of: url)
         let lines = try await recognizer.lines(in: cgImage, languages: languages)
-        return try buildSinglePagePDF(mediaBox: mediaBox, cgImage: cgImage, lines: lines)
+        return (try buildSinglePagePDF(mediaBox: mediaBox, cgImage: cgImage, lines: lines), lines)
     }
 
     private static func renderedPage(at index: Int, of url: URL) throws -> (CGImage, CGRect) {
@@ -127,7 +131,15 @@ public enum PDFOCRService: Sendable {
 
         ctx.beginPDFPage(nil)
         ctx.draw(cgImage, in: mediaBox)
+        drawInvisibleText(lines, over: mediaBox, context: ctx)
 
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return data as Data
+    }
+
+    /// Draws each line where it was recognized on a page that fills `mediaBox`.
+    static func drawInvisibleText(_ lines: [RecognizedLine], over mediaBox: CGRect, context ctx: CGContext) {
         ctx.saveGState()
         for line in lines {
             let s = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -142,10 +154,6 @@ public enum PDFOCRService: Sendable {
             drawInvisibleText(s, in: rect, context: ctx)
         }
         ctx.restoreGState()
-
-        ctx.endPDFPage()
-        ctx.closePDF()
-        return data as Data
     }
 
     /// Draws `text` as one line stretched to fill `rect`. Laying it out as a paragraph dropped whatever didn't fit
@@ -166,6 +174,11 @@ public enum PDFOCRService: Sendable {
         CTLineDraw(line, ctx)
         ctx.restoreGState()
     }
+}
+
+/// The text recognized on each page of a scan, in page order.
+public struct PDFSearchableText: Sendable {
+    let pages: [[RecognizedLine]]
 }
 
 public enum PDFOCRError: LocalizedError, Sendable {

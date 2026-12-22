@@ -141,6 +141,7 @@ public enum PDFCompressor: Sendable {
         }
     }
 
+    /// `searchableText` goes back over the flattened pages as invisible text, so a scan stays searchable.
     public static func compressFlattened(
         source: URL,
         quality: PDFQuality,
@@ -149,6 +150,7 @@ public enum PDFCompressor: Sendable {
         outputURL: URL,
         lastResortFlatten: Bool = false,
         ultraLastResortFlatten: Bool = false,
+        searchableText: PDFSearchableText? = nil,
         progress: (@Sendable (Float) -> Void)? = nil
     ) throws {
         progress?(0.06)
@@ -177,7 +179,17 @@ public enum PDFCompressor: Sendable {
         }
 
         progress?(0.1)
-        let output = PDFDocument()
+        var output = PDFDocument()
+        // Pages with text are drawn into one PDF, so they share the font instead of each carrying a copy.
+        let textData = NSMutableData()
+        var textContext: CGContext?
+        if searchableText != nil {
+            guard let consumer = CGDataConsumer(data: textData as CFMutableData),
+                  let ctx = CGContext(consumer: consumer, mediaBox: nil, nil) else {
+                throw PDFCompressionError.writeFailed
+            }
+            textContext = ctx
+        }
 
         for i in 0..<pageCount {
             guard let page = document.page(at: i) else { continue }
@@ -200,10 +212,27 @@ public enum PDFCompressor: Sendable {
                 throw PDFCompressionError.renderFailed(i)
             }
             guard let cgImage = ctx.makeImage(),
-                  let jpeg = PDFPageRaster.jpegData(cgImage, quality: flattenJpegQ),
-                  let renderedPage = PDFPageRaster.imagePage(jpeg: jpeg, size: size) else { continue }
-            output.insert(renderedPage, at: output.pageCount)
+                  let jpeg = PDFPageRaster.jpegData(cgImage, quality: flattenJpegQ) else { continue }
+            if let textContext, let searchableText {
+                guard let image = PDFPageRaster.passthroughImage(jpeg: jpeg) else { continue }
+                var box = CGRect(origin: .zero, size: size)
+                textContext.beginPage(mediaBox: &box)
+                textContext.draw(image, in: box)
+                if searchableText.pages.indices.contains(i) {
+                    PDFOCRService.drawInvisibleText(searchableText.pages[i], over: box, context: textContext)
+                }
+                textContext.endPage()
+            } else {
+                guard let renderedPage = PDFPageRaster.imagePage(jpeg: jpeg, size: size) else { continue }
+                output.insert(renderedPage, at: output.pageCount)
+            }
             progress?(0.1 + 0.78 * Float(i + 1) / Float(pageCount))
+        }
+
+        if let textContext {
+            textContext.closePDF()
+            guard let pages = PDFDocument(data: textData as Data) else { throw PDFCompressionError.writeFailed }
+            output = pages
         }
 
         if stripMetadata {

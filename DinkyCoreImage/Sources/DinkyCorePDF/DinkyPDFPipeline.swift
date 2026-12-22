@@ -35,6 +35,7 @@ public enum DinkyPDFPipeline: Sendable {
         outputURL: URL,
         flattenLastResort: Bool = false,
         flattenUltra: Bool = false,
+        searchableText: PDFSearchableText? = nil,
         preserveQpdfSteps: [PDFPreserveQpdfStep] = [.base],
         targetBytes: Int64? = nil,
         resolutionDownsampling: Bool = false,
@@ -158,6 +159,7 @@ public enum DinkyPDFPipeline: Sendable {
                 stripMetadata: stripMetadata, outputURL: effOut,
                 lastResortFlatten: lastResort,
                 ultraLastResortFlatten: ultra,
+                searchableText: searchableText,
                 progress: ph
             )
         }

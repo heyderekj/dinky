@@ -75,6 +75,8 @@ final class ContentViewModel: ObservableObject {
     /// When manual mode is off, shows **Compress Now** after Undo from the batch sheet (undo does not auto-start a run).
     @Published var needsExplicitCompressAfterUndo: Bool = false
     private var compressionTask: Task<Void, Never>?
+    /// The batch `compressionTask` belongs to, so one that was cleared can't touch the next when it winds down.
+    private var currentBatch: UUID?
     private var compressionStartTime: Date = .now
     /// Work deferred by `runWhenIdle` until the current batch (if any) finishes.
     private var idleWorkQueue: [() -> Void] = []
@@ -706,6 +708,7 @@ final class ContentViewModel: ObservableObject {
     func clear() {
         compressionTask?.cancel()
         compressionTask = nil
+        currentBatch = nil
         cleanupPasteTemps(for: items)
         items = []
         phase = .idle
@@ -866,8 +869,9 @@ final class ContentViewModel: ObservableObject {
     /// one was already running — and `compress()` no-ops while `isProcessing` is already true, so
     /// without this they'd sit `.pending` forever. Picks the queue back up when that happens;
     /// only once nothing is left pending do we count the app as idle for `runWhenIdle`.
+    /// After Stop, waiting files stay put until Continue.
     private func finishBatchCompletion() {
-        let hasPending = items.contains { if case .pending = $0.status { return true }; return false }
+        let hasPending = !compressionInterrupted && items.contains { if case .pending = $0.status { return true }; return false }
         if hasPending {
             compress()
         } else {
@@ -905,6 +909,8 @@ final class ContentViewModel: ObservableObject {
         // can still hold rows from earlier batches.
         let batchIDs = pending.map(\.id)
 
+        let batch = UUID()
+        currentBatch = batch
         compressionTask = Task { [weak self] in
             guard let self else { return }
             await withTaskGroup(of: Void.self) { group in
@@ -936,6 +942,7 @@ final class ContentViewModel: ObservableObject {
             }
             let batchCancelled = Task.isCancelled
             await MainActor.run {
+                guard self.currentBatch == batch else { return }
                 self.compressionTask = nil
                 self.isProcessing = false
                 // Runs after every statement below, on every exit path (including the early
@@ -1423,6 +1430,9 @@ final class ContentViewModel: ObservableObject {
         let pdfOCREnabled = preset?.pdfEnableOCR ?? prefs.pdfEnableOCR
         let pdfOCRLangs = preset?.pdfOCRLanguages ?? prefs.pdfOCRLanguages
         var sourceForCompression = sourceURL
+        // Flattening redraws the original's pages and puts this text back on them; without it the scan
+        // came out unsearchable.
+        var searchableText: PDFSearchableText?
 
         await MainActor.run {
             item.lastPdfCompressionOCROptIn = pdfOCREnabled
@@ -1438,7 +1448,7 @@ final class ContentViewModel: ObservableObject {
                 let tmp = FileManager.default.temporaryDirectory
                     .appendingPathComponent("dinky_ocr_\(UUID().uuidString).pdf")
                 do {
-                    try await PDFOCRService.makeSearchableCopy(
+                    searchableText = try await PDFOCRService.makeSearchableCopy(
                         sourceURL: sourceURL,
                         outputURL: tmp,
                         languages: pdfOCRLangs,
@@ -1548,12 +1558,13 @@ final class ContentViewModel: ObservableObject {
             for q in qualityAttempts {
                 let attemptURL = nextAttemptURL()
                 let result = try await CompressionService.shared.compressPDF(
-                    source: sourceForCompression,
+                    source: outputMode == .flattenPages ? sourceURL : sourceForCompression,
                     outputMode: outputMode,
                     quality: q,
                     grayscale: effectiveGrayscale,
                     stripMetadata: strip,
                     outputURL: attemptURL,
+                    searchableText: outputMode == .flattenPages ? searchableText : nil,
                     preserveQpdfSteps: preserveQpdfSteps,
                     targetBytes: pdfTargetBytes,
                     resolutionDownsampling: pdfResolutionDownsampling,
@@ -1597,7 +1608,8 @@ final class ContentViewModel: ObservableObject {
                     if pr.outputURL != attemptURL { attemptURLs.append(pr.outputURL) }
                     let outSize = sizeOf(pr.outputURL) ?? pr.outputSize
                     lastAttemptedOutSize = outSize
-                    if outSize < pr.originalSize {
+                    // The searchable copy is bigger than the scan it came from, so compare with the scan.
+                    if outSize < (sizeOf(sourceURL) ?? pr.originalSize) {
                         chosenResult = pr
                         chosenOutSize = outSize
                     }
@@ -1620,6 +1632,8 @@ final class ContentViewModel: ObservableObject {
                 return
             }
 
+            // Read before the original may be moved. With OCR, `result.originalSize` can be the searchable copy's.
+            let scanSize = sizeOf(sourceURL)
             let fin = try await finalizeKeptOutput(
                 item,
                 produced: result.outputURL,
@@ -1627,7 +1641,7 @@ final class ContentViewModel: ObservableObject {
             )
             let outSize = sizeOf(fin.outputURL) ?? chosenOutSize
             item.status = .done(outputURL: fin.outputURL,
-                                originalSize: result.originalSize,
+                                originalSize: scanSize ?? result.originalSize,
                                 outputSize: outSize)
             item.undoSnapshot = CompressionUndoSnapshot(
                 sourceURL: sourceURL,

@@ -48,6 +48,7 @@ struct CompressPDFIntent: AppIntent {
 
             var sourceForCompress = tmpIn
             var ocrTempURL: URL?
+            var searchableText: PDFSearchableText?
             defer { if let u = ocrTempURL { try? FileManager.default.removeItem(at: u) } }
 
             if settings.pdfEnableOCR {
@@ -56,14 +57,15 @@ struct CompressPDFIntent: AppIntent {
                     let tmpOCR = FileManager.default.temporaryDirectory
                         .appendingPathComponent("dinky_ocr_intent_\(UUID().uuidString).pdf")
                     do {
-                        try await PDFOCRService.makeSearchableCopy(
+                        searchableText = try await PDFOCRService.makeSearchableCopy(
                             sourceURL: tmpIn,
                             outputURL: tmpOCR,
                             languages: settings.pdfOCRLanguages,
                             progressHandler: { _, _ in }
                         )
                         ocrTempURL = tmpOCR
-                        sourceForCompress = tmpOCR
+                        // Flattening redraws the original's pages and adds the text itself.
+                        if settings.outputMode != .flattenPages { sourceForCompress = tmpOCR }
                     } catch {
                         // Fall back to the downloaded original.
                     }
@@ -94,6 +96,7 @@ struct CompressPDFIntent: AppIntent {
                 grayscale: effectiveGrayscale,
                 stripMetadata: settings.stripMetadata,
                 outputURL: tmpOut,
+                searchableText: searchableText,
                 preserveQpdfSteps: steps
             )
             defer { try? FileManager.default.removeItem(at: result.outputURL) }

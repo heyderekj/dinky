@@ -65,9 +65,7 @@ enum PDFPageRaster {
     /// A one-page PDF exactly `size` points, filled by the JPEG. Quartz embeds the JPEG
     /// bytes as-is (DCTDecode), so nothing is re-encoded.
     static func imagePage(jpeg: Data, size: CGSize) -> PDFPage? {
-        guard let provider = CGDataProvider(data: jpeg as CFData),
-              let image = CGImage(jpegDataProviderSource: provider, decode: nil,
-                                  shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        guard let image = passthroughImage(jpeg: jpeg) else { return nil }
         let pdfData = NSMutableData()
         var box = CGRect(origin: .zero, size: size)
         guard let consumer = CGDataConsumer(data: pdfData as CFMutableData),
@@ -77,5 +75,11 @@ enum PDFPageRaster {
         ctx.endPDFPage()
         ctx.closePDF()
         return PDFDocument(data: pdfData as Data)?.page(at: 0)
+    }
+
+    /// An image Quartz writes into a PDF as the original JPEG bytes.
+    static func passthroughImage(jpeg: Data) -> CGImage? {
+        guard let provider = CGDataProvider(data: jpeg as CFData) else { return nil }
+        return CGImage(jpegDataProviderSource: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 }
