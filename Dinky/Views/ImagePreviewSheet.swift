@@ -82,7 +82,7 @@ private struct PreviewViewport {
 private struct PreviewImage {
     let image: CGImage
     let reduced: Bool
-    var pixels: CGSize { CGSize(width: image.width, height: image.height) }
+    let pixels: CGSize
 
     static func load(_ url: URL) -> PreviewImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
@@ -99,7 +99,13 @@ private struct PreviewImage {
             kCGImageSourceThumbnailMaxPixelSize: max(1, Int(Double(max(width, height)) * ratio))
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return PreviewImage(image: image, reduced: max(image.width, image.height) < max(width, height))
+        // ImageIO applies EXIF orientation to the thumbnail. Keep zoom in oriented source pixels.
+        let orientation = info[kCGImagePropertyOrientation] as? Int ?? 1
+        let pixels = (5...8).contains(orientation)
+            ? CGSize(width: height, height: width)
+            : CGSize(width: width, height: height)
+        return PreviewImage(image: image, reduced: max(image.width, image.height) < max(width, height),
+                            pixels: pixels)
     }
 }
 
@@ -163,7 +169,7 @@ private struct ImagePreviewSheet: View {
     private func caption(_ name: String, _ bytes: Int64, _ image: PreviewImage) -> some View {
         HStack(spacing: 5) {
             Text(name).fontWeight(.medium)
-            Text(verbatim: "· \(image.image.width) × \(image.image.height) · " + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+            Text(verbatim: "· \(Int(image.pixels.width)) × \(Int(image.pixels.height)) · " + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
                 .foregroundStyle(.secondary)
             if image.reduced { Text("Reduced preview").fixedSize() }
         }
@@ -199,8 +205,7 @@ private struct ImagePreviewSheet: View {
                 .labelStyle(.titleOnly)
             Button { zoom(1) } label: { Text(verbatim: "100%") }
                 .keyboardShortcut("1")
-                .disabled(pair.contains(where: \.reduced))
-                .help("Original pixels")
+                .help(pair.contains(where: \.reduced) ? Text("Reduced preview") : Text("Original pixels"))
             Spacer()
             Button("Full screen", systemImage: "arrow.up.left.and.arrow.down.right") { fullScreen() }
                 .help("Full screen")
