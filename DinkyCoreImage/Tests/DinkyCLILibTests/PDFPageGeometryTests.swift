@@ -1,5 +1,5 @@
 import CoreGraphics
-import DinkyCorePDF
+@testable import DinkyCorePDF
 import Foundation
 import PDFKit
 import XCTest
@@ -57,6 +57,19 @@ final class PDFPageGeometryTests: XCTestCase {
             defer { try? FileManager.default.removeItem(at: out) }
             XCTAssertTrue(mixed.write(to: out))
             let doc = try XCTUnwrap(PDFDocument(url: out))
+            try assertGeometry(of: XCTUnwrap(doc.page(at: 0)), matches: f)
+        }
+    }
+
+    func testSearchableCopyKeepsVisiblePageGeometry() async throws {
+        let recognizer = PDFTextRecognizer(limit: 2, timeout: 60) { _, _, _ in [] }
+        for f in fixtures {
+            let src = try makePDF(f)
+            let out = FileManager.default.temporaryDirectory.appendingPathComponent("dinky-geo-ocr-\(UUID().uuidString).pdf")
+            defer { try? FileManager.default.removeItem(at: src); try? FileManager.default.removeItem(at: out) }
+            try await PDFOCRService.makeSearchableCopy(sourceURL: src, outputURL: out, languages: ["en-US"],
+                                                       recognizer: recognizer, progressHandler: { _, _ in })
+            let doc = try XCTUnwrap(PDFDocument(url: out), f.name)
             try assertGeometry(of: XCTUnwrap(doc.page(at: 0)), matches: f)
         }
     }
