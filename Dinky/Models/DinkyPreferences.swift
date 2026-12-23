@@ -365,6 +365,10 @@ final class DinkyPreferences: ObservableObject {
     @AppStorage("videoMaxFPSEnabled") var videoMaxFPSEnabled: Bool = false
     /// Stored cap; validated with ``VideoFPSCapPreset.normalizeStored``.
     @AppStorage("videoMaxFPS") var videoMaxFPS: Int = VideoFPSCapPreset.defaultStoredFPS
+    /// When on, videos larger than ``videoMaxFileSizeMB`` are fitted under it.
+    @AppStorage("videoMaxFileSizeEnabled") var videoMaxFileSizeEnabled: Bool = false
+    /// Limit in megabytes of 1,000,000 bytes, as Finder counts them.
+    @AppStorage("videoMaxFileSizeMB") var videoMaxFileSizeMB: Int = 10
 
     @AppStorage("audioFormatRaw") var audioFormatRaw: String = AudioConversionFormat.aacM4A.rawValue
     @AppStorage("audioQualityTierRaw") var audioQualityTierRaw: String = AudioConversionQualityTier.balanced.rawValue
@@ -795,7 +799,8 @@ final class DinkyPreferences: ObservableObject {
         removeAudio: Bool,
         maxResolutionLines: Int?,
         fpsCapEnabled: Bool,
-        fpsCap: Int
+        fpsCap: Int,
+        maxFileSizeMB: Int?
     ) {
         let d = UserDefaults.standard
         let vqRaw = d.string(forKey: "videoQuality") ?? VideoQuality.high.rawValue
@@ -809,7 +814,9 @@ final class DinkyPreferences: ObservableObject {
         let fpsOn = d.object(forKey: "videoMaxFPSEnabled") as? Bool ?? false
         let fpsRaw = d.object(forKey: "videoMaxFPS") as? Int ?? VideoFPSCapPreset.defaultStoredFPS
         let fpsNorm = VideoFPSCapPreset.normalizeStored(fpsRaw)
-        return (quality, codec, removeAudio, maxRes, fpsOn, fpsNorm)
+        let sizeOn = d.object(forKey: "videoMaxFileSizeEnabled") as? Bool ?? false
+        let sizeMB = d.object(forKey: "videoMaxFileSizeMB") as? Int ?? 10
+        return (quality, codec, removeAudio, maxRes, fpsOn, fpsNorm, sizeOn ? sizeMB : nil)
     }
 
     static func audioCompressionSettingsForIntent() -> (
@@ -915,6 +922,14 @@ final class DinkyPreferences: ObservableObject {
                 String.localizedStringWithFormat(
                     String(localized: "Videos: max height %lldp", comment: "Compression confirm: video resolution cap."),
                     Int64(videoMaxResolutionLines)
+                )
+            )
+        }
+        if videoMaxFileSizeEnabled {
+            rows.append(
+                String.localizedStringWithFormat(
+                    String(localized: "Videos: under %lld MB each", comment: "Compression confirm: video size limit."),
+                    Int64(videoMaxFileSizeMB)
                 )
             )
         }

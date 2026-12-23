@@ -29,6 +29,7 @@ You don't have to open the app first. Pick whichever fits how you work.
 - **Hide from Dock** — **Settings → Startup & Dock** (requires **Open at login**) keeps Dinky running without a Dock icon or App Switcher entry (Dock-icon drops need this off).
 - **Open Files…** — `{{SK_OPEN_FILES}}` to pick files or folders from a sheet.
 - **Paste** — `⌘V` or `{{SK_PASTE}}` compresses **files** copied in Finder (images, videos, PDFs, audio — all of them, not just the first) or **raw image** data (screenshots, browser copies). Pasted images are saved to your Downloads folder as *Pasted image …*.
+- **Paste a web address** — a link to an image, video, or PDF is downloaded and compressed. A link to a web page lists the images on it, heaviest first, so you can pick which ones to shrink. Images a script adds to the page may be missing.
 - **Right-click in Finder → Services → Compress with Dinky** — works on selections of any size.
 - **Watch a folder** — Dinky compresses anything new that lands in it. (See *Watch folders* below.)
 - **Quick Action** — assign a keyboard shortcut to "Compress with Dinky" in System Settings → Keyboard → Keyboard Shortcuts → Services.
@@ -68,7 +69,7 @@ Three plain-language choices: **Image**, **Video**, **PDF**. Pick one per catego
 Toggle **Settings → General → Use simple sidebar** off (or flip individual sections on) to expose every control:
 
 - **Images** — format (Auto, WebP, AVIF, lossless PNG, HEIC, or JPEG), content hint (photo / illustration / screenshot), max width, scale by percentage, max file size. With **Smart quality** off and a fixed format, you also get AVIF chroma, lossless WebP, or optimized PNG options in the sidebar.
-- **Videos** — codec family (H.264 / HEVC / AV1), quality tier, strip audio.
+- **Videos** — codec family (H.264 / HEVC / AV1), quality tier, strip audio. To fit an upload limit, turn on **Limit file size** and pick a number, like 10 MB; Dinky lowers quality first, then resolution if it has to.
 - **PDFs** — preserve text & links, or flatten to images for the smallest possible file. Flatten never goes below the quality you pick to chase a smaller file: when a PDF is already smaller than its flattened pages would be (most text documents), Dinky keeps its text instead.
 
 ---

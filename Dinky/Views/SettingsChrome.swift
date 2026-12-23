@@ -47,6 +47,11 @@ let settingsVideoResolutionPresets: [(String, Int)] = [
     ("480p", 480), ("720p", 720), ("1080p", 1080), ("2160p", 2160)
 ]
 
+/// 10 MB is Discord's free limit and 25 MB is Gmail's.
+let settingsVideoMaxFileSizePresets: [(String, Int)] = [
+    ("10 MB", 10), ("25 MB", 25), ("50 MB", 50), ("100 MB", 100)
+]
+
 let settingsVideoFPSCapPresets: [(String, Int)] = [
     ("60", 60), ("30", 30), ("24", 24), ("15", 15),
 ]

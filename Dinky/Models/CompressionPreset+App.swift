@@ -50,6 +50,8 @@ extension CompressionPreset {
             videoMaxResolutionLines: prefs.videoMaxResolutionLines,
             videoMaxFPSEnabled: prefs.videoMaxFPSEnabled,
             videoMaxFPS: prefs.videoMaxFPS,
+            videoMaxFileSizeEnabled: prefs.videoMaxFileSizeEnabled,
+            videoMaxFileSizeMB: prefs.videoMaxFileSizeMB,
             audioFormatRaw: prefs.audioFormatRaw,
             audioQualityTierRaw: prefs.audioQualityTierRaw,
             pdfEnableOCR: prefs.pdfEnableOCR,
@@ -101,6 +103,8 @@ extension CompressionPreset {
         prefs.videoMaxResolutionLines = videoMaxResolutionLines
         prefs.videoMaxFPSEnabled = videoMaxFPSEnabled
         prefs.videoMaxFPS = videoMaxFPS
+        prefs.videoMaxFileSizeEnabled = videoMaxFileSizeEnabled
+        prefs.videoMaxFileSizeMB = videoMaxFileSizeMB
         prefs.audioFormatRaw = audioFormatRaw
         prefs.audioQualityTierRaw = audioQualityTierRaw
         prefs.pdfEnableOCR = pdfEnableOCR

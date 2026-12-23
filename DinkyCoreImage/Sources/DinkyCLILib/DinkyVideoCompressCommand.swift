@@ -145,6 +145,7 @@ public enum DinkyVideoCompressCommand: Sendable {
                     maxResolutionLines: opts.maxResolutionLines,
                     maxFPSEnabled: opts.fpsCapEnabled,
                     storedMaxFPS: opts.fpsCap,
+                    maxFileSizeMB: opts.maxFileSizeMB,
                     outputURL: uniqueOut,
                     progressHandler: nil
                 )
@@ -161,6 +162,7 @@ public enum DinkyVideoCompressCommand: Sendable {
                         effectiveCodec: resolved.codec.rawValue,
                         isHDR: resolved.isHDR,
                         videoContentType: opts.smartQuality ? (contentType?.rawValue) : nil,
+                        overSizeLimit: opts.maxFileSizeMB == nil ? nil : resolved.missedSizeLimit,
                         error: nil
                     )
                 )
@@ -205,6 +207,9 @@ public enum DinkyVideoCompressCommand: Sendable {
                 } else if let outP = fr.output, let outB = fr.outputBytes {
                     let pct = fr.savingsPercent.map { String(format: "%.1f%%", $0) } ?? "0%"
                     print("\(fr.input) -> \(outP)  (\(fr.originalBytes) → \(outB) bytes, saved \(pct))")
+                    if fr.overSizeLimit == true, let mb = opts.maxFileSizeMB {
+                        print("\(fr.input): still over \(mb) MB; this is the smallest Dinky could make it")
+                    }
                 }
             }
         }

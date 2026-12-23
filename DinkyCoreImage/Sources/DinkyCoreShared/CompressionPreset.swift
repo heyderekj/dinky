@@ -75,6 +75,10 @@ public struct CompressionPreset: Codable, Identifiable, Sendable {
     public var videoMaxFPSEnabled: Bool
     /// Target FPS when `videoMaxFPSEnabled`; must be one of ``VideoFPSCapPreset.allowedValues``.
     public var videoMaxFPS: Int
+    /// When true, videos larger than `videoMaxFileSizeMB` are fitted under it.
+    public var videoMaxFileSizeEnabled: Bool
+    /// Limit in megabytes of 1,000,000 bytes.
+    public var videoMaxFileSizeMB: Int
     /// Stored ``AudioConversionFormat`` raw (`aac_m4a`, `mp3`, …).
     public var audioFormatRaw: String
     /// Stored ``AudioConversionQualityTier`` raw (`smallest`, `balanced`, `archival`).
@@ -132,6 +136,8 @@ public struct CompressionPreset: Codable, Identifiable, Sendable {
         videoMaxResolutionLines: Int,
         videoMaxFPSEnabled: Bool,
         videoMaxFPS: Int,
+        videoMaxFileSizeEnabled: Bool = false,
+        videoMaxFileSizeMB: Int = 10,
         audioFormatRaw: String,
         audioQualityTierRaw: String,
         pdfEnableOCR: Bool,
@@ -185,6 +191,8 @@ public struct CompressionPreset: Codable, Identifiable, Sendable {
         self.videoMaxResolutionLines = videoMaxResolutionLines
         self.videoMaxFPSEnabled = videoMaxFPSEnabled
         self.videoMaxFPS = videoMaxFPS
+        self.videoMaxFileSizeEnabled = videoMaxFileSizeEnabled
+        self.videoMaxFileSizeMB = videoMaxFileSizeMB
         self.audioFormatRaw = audioFormatRaw
         self.audioQualityTierRaw = audioQualityTierRaw
         self.pdfEnableOCR = pdfEnableOCR
@@ -242,6 +250,8 @@ public struct CompressionPreset: Codable, Identifiable, Sendable {
             videoMaxResolutionLines: source.videoMaxResolutionLines,
             videoMaxFPSEnabled: source.videoMaxFPSEnabled,
             videoMaxFPS: source.videoMaxFPS,
+            videoMaxFileSizeEnabled: source.videoMaxFileSizeEnabled,
+            videoMaxFileSizeMB: source.videoMaxFileSizeMB,
             audioFormatRaw: source.audioFormatRaw,
             audioQualityTierRaw: source.audioQualityTierRaw,
             pdfEnableOCR: source.pdfEnableOCR,
@@ -305,6 +315,8 @@ public struct CompressionPreset: Codable, Identifiable, Sendable {
         videoRemoveAudio = try c.decodeIfPresent(Bool.self, forKey: .videoRemoveAudio) ?? false
         videoMaxResolutionEnabled = try c.decodeIfPresent(Bool.self, forKey: .videoMaxResolutionEnabled) ?? false
         videoMaxResolutionLines = try c.decodeIfPresent(Int.self, forKey: .videoMaxResolutionLines) ?? 1080
+        videoMaxFileSizeEnabled = try c.decodeIfPresent(Bool.self, forKey: .videoMaxFileSizeEnabled) ?? false
+        videoMaxFileSizeMB = try c.decodeIfPresent(Int.self, forKey: .videoMaxFileSizeMB) ?? 10
         videoMaxFPSEnabled = try c.decodeIfPresent(Bool.self, forKey: .videoMaxFPSEnabled) ?? false
         videoMaxFPS = VideoFPSCapPreset.normalizeStored(
             try c.decodeIfPresent(Int.self, forKey: .videoMaxFPS) ?? VideoFPSCapPreset.defaultStoredFPS

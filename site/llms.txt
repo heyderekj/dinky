@@ -5,7 +5,7 @@
 ## What it does
 
 - **Images** — JPG, PNG, WebP, AVIF, HEIC/HEIF, TIFF, BMP, GIF (as a still) → WebP, AVIF, lossless PNG, HEIC, or JPEG
-- **Videos** — common formats (e.g. MP4, MOV) → MP4 with H.264 or HEVC and quality presets; optional FPS cap (lower output frame rate when the source is higher)
+- **Videos** — common formats (e.g. MP4, MOV) → MP4 with H.264 or HEVC and quality presets; optional FPS cap (lower output frame rate when the source is higher); optional size limit (such as under 10 MB), which lowers quality, then resolution, and marks a video that can't get that small
 - **Audio** — AAC (M4A), ALAC, WAV, AIFF, FLAC, MP3 cross-convert via macOS `afconvert`; MP3 encode via bundled **lame**
 - **PDFs** — **Flatten (default)** rasterizes pages (PDFKit + JPEG) for reliable size wins; **Preserve (best-effort)** uses bundled **qpdf** (with lossless stream coalescing + resource cleanup) then PDFKit — only keeps output when smaller. **Scan OCR (optional)**: Vision text layer on scan-like PDFs before flatten/preserve. **Target file size**: set a ceiling (e.g. 10 MB) and Dinky steps down quality tiers until the output fits. **Image downsampling**: opt-in mixed-mode rasterizes image-heavy pages at 144 DPI while keeping text/link pages selectable — high-impact on 300 DPI scan PDFs
 - Drag and drop (files or whole folders) or file picker; batch compression with live results
@@ -13,6 +13,7 @@
 - **Menu bar panel** — Open Files, Clipboard Compress, the floating dropzone switch, recently compressed files (drag out or show in Finder), Settings; always shown when Dinky is hidden from the Dock
 - **Mac conveniences** — Space to Quick Look results, ⌘C copies results, ⌘V pastes files or images, ⌘Z undoes the last batch
 - **URL drop** — drag or paste a direct `http(s)` link to an image, video, audio file, or PDF; Dinky downloads (max 500 MB), compresses, and cleans up the temp file
+- **Page images** — paste a web page address in the window and Dinky lists the images on that page, heaviest first; tick the ones to compress. Reads the page's HTML and CSS, so images added later by scripts can be missing
 - **Clipboard Compress** — system-wide hotkey (default ⌘⇧V) works even when Dinky isn't focused; pastes file URLs, raw image bytes, or media URLs from the clipboard
 - **Custom keyboard shortcuts** — rebind Open Files, Clipboard Compress, Compress Now, Clear, and Delete in Settings → Shortcuts
 - **Launch at login** — opt-in via SMAppService so Dinky and any watch folders are ready at login
@@ -49,7 +50,7 @@
 
 - **Update check:** at most once per 24 hours after the first successful check, the app requests GitHub’s public API for the latest release (`Dinky/Services/UpdateChecker.swift`). No file contents are sent.
 - **Crash diagnostics:** optional in-app toggle; Apple’s MetricKit delivers payloads on-device. Nothing is transmitted until the user chooses email or a prefilled GitHub issue (`Dinky/Services/DiagnosticsReporter.swift`).
-- **URL Drop / Clipboard Compress:** HTTPS download only for a direct file URL you paste or drag; no background pre-fetch. Marketing site **dinkyfiles.com** uses Fathom for page analytics only; the app does not.
+- **URL Drop / Clipboard Compress:** downloads only a link you paste or drag. For a web page address, Dinky fetches the page, its stylesheets, and its images; no background pre-fetch. Marketing site **dinkyfiles.com** uses Fathom for page analytics only; the app does not.
 
 ## Comparison
 

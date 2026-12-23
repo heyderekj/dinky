@@ -50,6 +50,7 @@ public enum DinkyCLIHelp {
           --remove-audio  |  --keep-audio
           --max-height <px>
           --max-fps 60|30|24|15  |  --no-fps-cap
+          --max-size-mb <mb>
           --smart-quality | --no-smart-quality
           -o, --output-dir <path>   --json
           --collision-style …   --collision-pattern …

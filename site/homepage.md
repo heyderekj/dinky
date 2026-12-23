@@ -17,9 +17,9 @@ A tiny macOS app that shrinks images, videos, audio, and PDFs. Drag, drop, get s
 - **Floating dropzone** — optional: start dragging files anywhere and a small dropzone pops up in a screen corner; drop on it to compress without opening the window, then drag the smaller files back out
 - **Menu bar panel** — Open Files, Clipboard Compress, the floating dropzone switch, and your latest results (drag one out or click to show it in Finder)
 - **Clipboard compress** — paste a copied image with ⌘⇧V; the hotkey works system-wide, even when Dinky isn't focused
-- **Compress from a URL** — drop or paste a direct media link and Dinky downloads it (max 500 MB) before compressing
+- **Compress from a URL** — drop or paste a direct media link and Dinky downloads it (max 500 MB) before compressing; paste a web page address and Dinky lists its images, heaviest first, so you can pick which to shrink
 - **Images** — WebP, AVIF, lossless PNG, HEIC, or JPEG; Smart Quality (photo vs. graphic); max width, scale by percentage, and target file size
-- **Videos** — MP4 export with codec and quality presets; optional FPS cap
+- **Videos** — MP4 export with codec and quality presets; optional FPS cap and size limit (such as under 10 MB)
 - **Audio** — AAC (M4A), ALAC, WAV, AIFF, FLAC, MP3; cross-convert via macOS `afconvert`; MP3 encode via bundled LAME
 - **PDFs** — preserve or flatten; optional on-device OCR on scans, then compress
 - **Batch speed** — Gentle / Balanced / Maximum (one, three, or eight jobs at once)

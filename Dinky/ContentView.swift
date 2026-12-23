@@ -68,11 +68,15 @@ final class ContentViewModel: ObservableObject {
             self?.notice = nil
         }
     }
+    /// Web pages whose images are waiting to be shown, first one first.
+    @Published var pagesToScan: [PageImagesRequest] = []
     /// True after the user stopped a run early; shows **Continue** to resume pending files.
     @Published var compressionInterrupted: Bool = false
     /// When manual mode is off, shows **Compress Now** after Undo from the batch sheet (undo does not auto-start a run).
     @Published var needsExplicitCompressAfterUndo: Bool = false
     private var compressionTask: Task<Void, Never>?
+    /// The batch `compressionTask` belongs to, so one that was cleared can't touch the next when it winds down.
+    private var currentBatch: UUID?
     private var compressionStartTime: Date = .now
     /// Work deferred by `runWhenIdle` until the current batch (if any) finishes.
     private var idleWorkQueue: [() -> Void] = []
@@ -405,6 +409,14 @@ final class ContentViewModel: ObservableObject {
         enqueue(urls, force: force, fromWatchFolder: fromWatchFolder, fromDropzone: fromDropzone) { self.activePresetID(for: $0) }
     }
 
+    /// Queues images already downloaded from a web page. Like any downloaded link, results go to
+    /// Downloads when saving "next to the original", and the temporary source is cleaned up.
+    func addDownloadedImages(_ files: [URL], request: PageImagesRequest) {
+        let preset = request.presetID.flatMap { id in prefs.savedPresets.first(where: { $0.id == id }) }
+        let presetID = preset?.applies(to: .image) == true ? preset?.id : nil
+        enqueue(files, force: request.force, fromWatchFolder: false, fromURLDownload: true) { _ in presetID }
+    }
+
     func activePresetID(for url: URL) -> UUID? {
         ActivePresetResolver.presetID(
             activePresetID: prefs.activePresetID,
@@ -422,6 +434,7 @@ final class ContentViewModel: ObservableObject {
         force: Bool,
         fromWatchFolder: Bool,
         fromDropzone: Bool = false,
+        fromURLDownload: Bool = false,
         presetFor: (URL) -> UUID?
     ) -> [UUID] {
         var seen = Set<String>()
@@ -451,6 +464,7 @@ final class ContentViewModel: ObservableObject {
         }.sorted { $0.originalSize < $1.originalSize }
         if force { new.forEach { $0.forceCompress = true } }
         if fromWatchFolder { new.forEach { $0.ingestedFromWatchFolder = true } }
+        if fromURLDownload { new.forEach { $0.isURLDownloadSource = true } }
         if fromDropzone { new.forEach { $0.ingestedFromDropzone = true } }
         items.append(contentsOf: new)
         classifyInBackground(new.filter { $0.mediaType == .image })
@@ -694,6 +708,7 @@ final class ContentViewModel: ObservableObject {
     func clear() {
         compressionTask?.cancel()
         compressionTask = nil
+        currentBatch = nil
         cleanupPasteTemps(for: items)
         items = []
         phase = .idle
@@ -777,6 +792,14 @@ final class ContentViewModel: ObservableObject {
                     }
                 } catch is CancellationError {
                     await MainActor.run { self.remove(item) }
+                } catch URLDownloaderError.htmlPage where !fromDropzone {
+                    // A page, not a file: swap the row for a list of the page's images.
+                    await MainActor.run {
+                        guard self.items.contains(where: { $0.id == item.id }) else { return }
+                        self.remove(item)
+                        self.pagesToScan.append(PageImagesRequest(pageURL: url, force: force, presetID: presetID))
+                        DockPresenceManager.showMainWindow()
+                    }
                 } catch {
                     await MainActor.run {
                         guard let idx = self.items.firstIndex(where: { $0.id == item.id }) else { return }
@@ -846,8 +869,9 @@ final class ContentViewModel: ObservableObject {
     /// one was already running — and `compress()` no-ops while `isProcessing` is already true, so
     /// without this they'd sit `.pending` forever. Picks the queue back up when that happens;
     /// only once nothing is left pending do we count the app as idle for `runWhenIdle`.
+    /// After Stop, waiting files stay put until Continue.
     private func finishBatchCompletion() {
-        let hasPending = items.contains { if case .pending = $0.status { return true }; return false }
+        let hasPending = !compressionInterrupted && items.contains { if case .pending = $0.status { return true }; return false }
         if hasPending {
             compress()
         } else {
@@ -885,6 +909,8 @@ final class ContentViewModel: ObservableObject {
         // can still hold rows from earlier batches.
         let batchIDs = pending.map(\.id)
 
+        let batch = UUID()
+        currentBatch = batch
         compressionTask = Task { [weak self] in
             guard let self else { return }
             await withTaskGroup(of: Void.self) { group in
@@ -916,6 +942,7 @@ final class ContentViewModel: ObservableObject {
             }
             let batchCancelled = Task.isCancelled
             await MainActor.run {
+                guard self.currentBatch == batch else { return }
                 self.compressionTask = nil
                 self.isProcessing = false
                 // Runs after every statement below, on every exit path (including the early
@@ -1403,10 +1430,14 @@ final class ContentViewModel: ObservableObject {
         let pdfOCREnabled = preset?.pdfEnableOCR ?? prefs.pdfEnableOCR
         let pdfOCRLangs = preset?.pdfOCRLanguages ?? prefs.pdfOCRLanguages
         var sourceForCompression = sourceURL
+        // Flattening redraws the original's pages and puts this text back on them; without it the scan
+        // came out unsearchable.
+        var searchableText: PDFSearchableText?
 
         await MainActor.run {
             item.lastPdfCompressionOCROptIn = pdfOCREnabled
             item.lastPdfCompressionOCRApplied = false
+            item.pdfOCRFailed = false
         }
 
         if pdfOCREnabled {
@@ -1417,7 +1448,7 @@ final class ContentViewModel: ObservableObject {
                 let tmp = FileManager.default.temporaryDirectory
                     .appendingPathComponent("dinky_ocr_\(UUID().uuidString).pdf")
                 do {
-                    try await PDFOCRService.makeSearchableCopy(
+                    searchableText = try await PDFOCRService.makeSearchableCopy(
                         sourceURL: sourceURL,
                         outputURL: tmp,
                         languages: pdfOCRLangs,
@@ -1425,7 +1456,7 @@ final class ContentViewModel: ObservableObject {
                             Task { @MainActor in
                                 item.compressionStageLabel = String.localizedStringWithFormat(
                                     String(localized: "OCR page %lld of %lld", comment: "PDF OCR progress; page X of Y."),
-                                    Int64(done), Int64(total)
+                                    Int64(min(done + 1, total)), Int64(total)
                                 )
                                 let frac = Double(done) / Double(max(total, 1))
                                 item.compressionProgress = frac * 0.2
@@ -1436,7 +1467,15 @@ final class ContentViewModel: ObservableObject {
                     sourceForCompression = tmp
                     await MainActor.run { item.lastPdfCompressionOCRApplied = true }
                 } catch {
-                    // Use the original file when OCR fails.
+                    try? FileManager.default.removeItem(at: tmp)
+                    // Stopped: leave the row as it is, and the end of the batch puts it back in the queue.
+                    if Task.isCancelled { return }
+                    // Compress the original without searchable text when OCR fails; the row says so.
+                    await MainActor.run {
+                        item.pdfOCRFailed = true
+                        item.compressionStageLabel = nil
+                        item.compressionProgress = 0
+                    }
                 }
             }
         }
@@ -1519,12 +1558,13 @@ final class ContentViewModel: ObservableObject {
             for q in qualityAttempts {
                 let attemptURL = nextAttemptURL()
                 let result = try await CompressionService.shared.compressPDF(
-                    source: sourceForCompression,
+                    source: outputMode == .flattenPages ? sourceURL : sourceForCompression,
                     outputMode: outputMode,
                     quality: q,
                     grayscale: effectiveGrayscale,
                     stripMetadata: strip,
                     outputURL: attemptURL,
+                    searchableText: outputMode == .flattenPages ? searchableText : nil,
                     preserveQpdfSteps: preserveQpdfSteps,
                     targetBytes: pdfTargetBytes,
                     resolutionDownsampling: pdfResolutionDownsampling,
@@ -1568,7 +1608,8 @@ final class ContentViewModel: ObservableObject {
                     if pr.outputURL != attemptURL { attemptURLs.append(pr.outputURL) }
                     let outSize = sizeOf(pr.outputURL) ?? pr.outputSize
                     lastAttemptedOutSize = outSize
-                    if outSize < pr.originalSize {
+                    // The searchable copy is bigger than the scan it came from, so compare with the scan.
+                    if outSize < (sizeOf(sourceURL) ?? pr.originalSize) {
                         chosenResult = pr
                         chosenOutSize = outSize
                     }
@@ -1591,6 +1632,8 @@ final class ContentViewModel: ObservableObject {
                 return
             }
 
+            // Read before the original may be moved. With OCR, `result.originalSize` can be the searchable copy's.
+            let scanSize = sizeOf(sourceURL)
             let fin = try await finalizeKeptOutput(
                 item,
                 produced: result.outputURL,
@@ -1598,7 +1641,7 @@ final class ContentViewModel: ObservableObject {
             )
             let outSize = sizeOf(fin.outputURL) ?? chosenOutSize
             item.status = .done(outputURL: fin.outputURL,
-                                originalSize: result.originalSize,
+                                originalSize: scanSize ?? result.originalSize,
                                 outputSize: outSize)
             item.undoSnapshot = CompressionUndoSnapshot(
                 sourceURL: sourceURL,
@@ -1695,6 +1738,8 @@ final class ContentViewModel: ObservableObject {
         let resolutionCap: Int? = capEnabled ? capLines : nil
         let fpsCapOn = preset?.videoMaxFPSEnabled ?? prefs.videoMaxFPSEnabled
         let fpsCapStored = VideoFPSCapPreset.normalizeStored(preset?.videoMaxFPS ?? prefs.videoMaxFPS)
+        let sizeLimitOn = preset?.videoMaxFileSizeEnabled ?? prefs.videoMaxFileSizeEnabled
+        let sizeLimitMB: Int? = sizeLimitOn ? (preset?.videoMaxFileSizeMB ?? prefs.videoMaxFileSizeMB) : nil
         CompressionTiming.logReproContext(
             media: "video",
             smartQuality: smartQ,
@@ -1734,6 +1779,7 @@ final class ContentViewModel: ObservableObject {
                 maxResolutionLines: resolutionCap,
                 maxFPSEnabled: fpsCapOn,
                 storedMaxFPS: fpsCapStored,
+                maxFileSizeMB: sizeLimitMB,
                 outputURL: workURL,
                 videoContentType: smartContentType,
                 progressHandler: progressHandler
@@ -1744,11 +1790,17 @@ final class ContentViewModel: ObservableObject {
             item.videoDuration = result.videoDuration
             item.detectedVideoContentType = result.videoContentType
             item.videoIsHDR = result.videoIsHDR
+            item.missedVideoSizeLimitMB = result.videoMissedSizeLimit ? sizeLimitMB : nil
+            // A 10.2 MB video brought under a 10 MB limit is the point, however little it saved.
+            let broughtUnderLimit = sizeLimitMB.map {
+                let limit = VideoSizeLimit.bytes(fromMB: $0)
+                return result.originalSize > limit && outSize <= limit
+            } ?? false
             let outcome = CompressionOutcomeDecider.decide(
                 originalBytes: result.originalSize,
                 outputBytes: outSize,
                 minimumSavingsPercent: prefs.minimumSavingsPercent,
-                forced: wasForced
+                forced: wasForced || broughtUnderLimit
             )
             switch outcome {
             case .zeroGain:
@@ -2130,8 +2182,17 @@ struct ContentView: View {
         vm.pendingBatchSummary = nil
         batchSummaryFollowUp = nil
         pendingCompressionConfirmation = nil
+        vm.pagesToScan = []
         vm.undoErrorMessage = nil
         diagnostics.pendingCrashReport = nil
+    }
+
+    /// The first waiting page. Closing its sheet moves on to the next.
+    private var pageToScan: Binding<PageImagesRequest?> {
+        Binding(
+            get: { vm.pagesToScan.first },
+            set: { if $0 == nil, !vm.pagesToScan.isEmpty { vm.pagesToScan.removeFirst() } }
+        )
     }
 
     private var isUndoErrorAlertPresented: Binding<Bool> {
@@ -2425,6 +2486,9 @@ struct ContentView: View {
                 }
             )
             .environmentObject(prefs)
+        }
+        .sheet(item: pageToScan) { request in
+            PageImagesSheet(request: request) { vm.addDownloadedImages($0, request: request) }
         }
         .onChange(of: vm.pendingBatchSummary?.id) { _, newId in
             if newId == nil {

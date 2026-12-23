@@ -77,6 +77,8 @@ public struct DinkyVideoCompressFileResult: Codable, Sendable, Equatable {
     public var effectiveCodec: String?
     public var isHDR: Bool?
     public var videoContentType: String?
+    /// True when a size limit was set and the video couldn't fit under it.
+    public var overSizeLimit: Bool?
     public var error: String?
 
     public init(
@@ -89,6 +91,7 @@ public struct DinkyVideoCompressFileResult: Codable, Sendable, Equatable {
         effectiveCodec: String?,
         isHDR: Bool?,
         videoContentType: String?,
+        overSizeLimit: Bool? = nil,
         error: String?
     ) {
         self.input = input
@@ -100,6 +103,7 @@ public struct DinkyVideoCompressFileResult: Codable, Sendable, Equatable {
         self.effectiveCodec = effectiveCodec
         self.isHDR = isHDR
         self.videoContentType = videoContentType
+        self.overSizeLimit = overSizeLimit
         self.error = error
     }
 }

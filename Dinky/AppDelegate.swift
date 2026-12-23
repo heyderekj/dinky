@@ -95,6 +95,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Edit › Paste (⌘V) in the main window, when no text field has it. SwiftUI's paste command only answers once
+    /// something in the window has keyboard focus, which the drop zone never does.
+    @MainActor @objc func paste(_ sender: Any?) {
+        guard Self.mainWindowTakesPaste else { return }
+        NotificationCenter.default.post(name: .dinkyPasteClipboard, object: nil)
+    }
+
+    @MainActor private static var mainWindowTakesPaste: Bool {
+        guard let window = DockPresenceManager.mainContentWindow() else { return false }
+        return window.isKeyWindow && window.attachedSheet == nil
+    }
+
     // MARK: - Right-click → Services → Compress with Dinky
 
     @MainActor @objc func compressWithDinky(

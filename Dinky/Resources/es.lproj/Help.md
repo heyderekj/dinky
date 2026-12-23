@@ -25,6 +25,7 @@ No es necesario que abras la aplicación primero. Elija el que mejor se adapte a
 - **Arrastra y suelta** en la ventana de Dinky o en el ícono del Dock.
 - **Abrir Archivos…** — `{{SK_OPEN_FILES}}` para seleccionar de una hoja.
 - **Comprimir portapapeles**: `{{SK_PASTE}}` pega un **archivo** compatible copiado en Finder (imágenes, videos, PDF) o datos de **imagen sin procesar** (PNG/TIFF de capturas de pantalla o navegadores).
+- **Pegar una dirección web**: un enlace a una imagen, un vídeo o un PDF se descarga y se comprime. Un enlace a una página web muestra sus imágenes, las más pesadas primero, para que elijas cuáles reducir. Pueden faltar las imágenes que añade un script.
 - **Haga clic derecho en Finder → Servicios → Comprimir con Dinky**: funciona en selecciones de cualquier tamaño.
 - **Mira una carpeta**: Dinky comprime todo lo nuevo que llega a ella. (Consulte *Carpetas vigiladas* a continuación).
 - **Acción rápida**: asigne un método abreviado de teclado para "Comprimir con Dinky" en Configuración del sistema → Teclado → Atajos de teclado → Servicios.
@@ -62,7 +63,7 @@ Tres opciones de lenguaje sencillo: **Imagen**, **Video**, **PDF**. Elija uno po
 Desactive **Configuración → General → Usar barra lateral simple** (o active secciones individuales) para exponer cada control:
 
 - **Imágenes**: formato, sugerencia de contenido (foto/ilustración/captura de pantalla), ancho máximo, tamaño máximo de archivo.
-- **Vídeos**: familia de códecs (H.264 / HEVC / AV1), nivel de calidad, banda de audio.
+- **Vídeos**: familia de códecs (H.264 / HEVC / AV1), nivel de calidad, banda de audio. Para cumplir un límite de subida, activa **Limitar el tamaño del archivo** y elige, por ejemplo, 10 MB; Dinky baja primero la calidad y, solo si hace falta, la resolución.
 - **PDF**: conserva texto y enlaces, o aplana en imágenes para obtener el archivo más pequeño posible.
 
 ---

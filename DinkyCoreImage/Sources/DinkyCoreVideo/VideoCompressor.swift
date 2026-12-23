@@ -136,11 +136,14 @@ public enum VideoCompressor: Sendable {
         public let durationSeconds: Double?
         public let codec: VideoCodecFamily
         public let isHDR: Bool
+        /// The size limit was asked for and the whole video didn't fit under it.
+        public let missedSizeLimit: Bool
 
-        public init(durationSeconds: Double?, codec: VideoCodecFamily, isHDR: Bool) {
+        public init(durationSeconds: Double?, codec: VideoCodecFamily, isHDR: Bool, missedSizeLimit: Bool = false) {
             self.durationSeconds = durationSeconds
             self.codec = codec
             self.isHDR = isHDR
+            self.missedSizeLimit = missedSizeLimit
         }
     }
 
@@ -152,6 +155,7 @@ public enum VideoCompressor: Sendable {
         maxResolutionLines: Int? = nil,
         maxFPSEnabled: Bool = false,
         storedMaxFPS: Int = VideoFPSCapPreset.defaultStoredFPS,
+        maxFileSizeMB: Int? = nil,
         outputURL: URL,
         progressHandler: (@Sendable (Float) -> Void)? = nil
     ) async throws -> ResolvedExport {
@@ -164,12 +168,14 @@ public enum VideoCompressor: Sendable {
             maxResolutionLines: maxResolutionLines,
             maxFPSEnabled: maxFPSEnabled,
             storedMaxFPS: storedMaxFPS,
+            maxFileSizeMB: maxFileSizeMB,
             outputURL: outputURL,
             progressHandler: progressHandler
         )
     }
 
     /// - Parameter maxResolutionLines: Optional output-height cap (mirrors images' Max width). `nil` keeps source resolution.
+    /// - Parameter maxFileSizeMB: Optional ceiling (see ``VideoSizeLimit``). A source already under it compresses as usual.
     public static func compress(
         asset: AVURLAsset,
         sourceForMetadata: URL,
@@ -179,6 +185,7 @@ public enum VideoCompressor: Sendable {
         maxResolutionLines: Int? = nil,
         maxFPSEnabled: Bool = false,
         storedMaxFPS: Int = VideoFPSCapPreset.defaultStoredFPS,
+        maxFileSizeMB: Int? = nil,
         outputURL: URL,
         progressHandler: (@Sendable (Float) -> Void)? = nil
     ) async throws -> ResolvedExport {
@@ -208,6 +215,8 @@ public enum VideoCompressor: Sendable {
         let isHDR = await sourceIsHDR(track: videoTrack, formatDescriptions: formatDescriptions)
         let effectiveCodec: VideoCodecFamily = isHDR ? .hevc : codec
 
+        let sizeLimit = maxFileSizeMB.map(VideoSizeLimit.bytes(fromMB:)).flatMap { originalBytes > $0 ? $0 : nil }
+
         let sourceMatchesTarget = codecMatchesTarget(primarySub, target: effectiveCodec)
 
         if shouldSkipReencode(
@@ -218,13 +227,13 @@ public enum VideoCompressor: Sendable {
             isHEVC: primarySub == kCMVideoCodecType_HEVC,
             originalBytes: originalBytes,
             estimatedRate: estimatedRate
-        ), !needsFPSComposition {
+        ), !needsFPSComposition, sizeLimit == nil {
             throw VideoCompressionError.alreadyOptimized
         }
 
         let exportAsset: AVAsset
-        var videoComposition: AVVideoComposition?
-        if needsFPSComposition, let cap = effectiveFPSCap {
+        var exportVideoTrack: AVAssetTrack = videoTrack
+        if needsFPSComposition {
             let composition = AVMutableComposition()
             guard let compositionVideo = composition.addMutableTrack(
                 withMediaType: .video,
@@ -252,26 +261,57 @@ public enum VideoCompressor: Sendable {
                 }
             }
             exportAsset = composition
-            videoComposition = try await makeFPSCapVideoComposition(
-                compositionVideoTrack: compositionVideo,
-                sourceVideoTrack: videoTrack,
-                duration: duration,
-                cappedFPS: cap
-            )
+            exportVideoTrack = compositionVideo
         } else if removeAudio {
             let composition = AVMutableComposition()
-            let compositionTrack = composition.addMutableTrack(
+            guard let compositionTrack = composition.addMutableTrack(
                 withMediaType: .video,
                 preferredTrackID: kCMPersistentTrackID_Invalid
-            )
-            try compositionTrack?.insertTimeRange(
+            ) else {
+                throw VideoCompressionError.exportSessionUnavailable
+            }
+            try compositionTrack.insertTimeRange(
                 CMTimeRange(start: .zero, duration: duration),
                 of: videoTrack,
                 at: .zero
             )
+            // A new track starts unrotated; without this a portrait phone video comes out sideways.
+            compositionTrack.preferredTransform = try await videoTrack.load(.preferredTransform)
             exportAsset = composition
+            exportVideoTrack = compositionTrack
         } else {
             exportAsset = asset
+        }
+
+        let usualBytes = Int64(
+            Double(originalBytes)
+                * quality.targetSizeFactor(for: effectiveCodec, sourceIsHEVC: primarySub == kCMVideoCodecType_HEVC)
+        )
+        if let sizeLimit {
+            let audioTracks = removeAudio ? [] : try await asset.loadTracks(withMediaType: .audio)
+            let fitted = try await exportUnderSizeLimit(
+                sizeLimit,
+                usualBytes: usualBytes,
+                asset: exportAsset,
+                track: exportVideoTrack,
+                sourceTrack: videoTrack,
+                duration: duration,
+                sourceFPS: nominalFPS,
+                cappedFPS: effectiveFPSCap,
+                hasAudio: !audioTracks.isEmpty,
+                codec: effectiveCodec,
+                isHDR: isHDR,
+                // Balanced tops out at 1080p with or without a limit.
+                maxHeight: maxResolutionLines ?? (quality == .medium ? 1080 : nil),
+                outputURL: outputURL,
+                progressHandler: progressHandler
+            )
+            return ResolvedExport(
+                durationSeconds: CMTimeGetSeconds(duration),
+                codec: fitted.codec,
+                isHDR: isHDR,
+                missedSizeLimit: fitted.missed
+            )
         }
 
         let usePassthrough = removeAudio && sourceMatchesTarget && !needsFPSComposition
@@ -288,8 +328,13 @@ public enum VideoCompressor: Sendable {
         }
 
         session.shouldOptimizeForNetworkUse = true
-        if let videoComposition {
-            session.videoComposition = videoComposition
+        if let cap = effectiveFPSCap {
+            session.videoComposition = try await makeVideoComposition(
+                track: exportVideoTrack,
+                sourceVideoTrack: videoTrack,
+                duration: duration,
+                framesPerSecond: Double(cap)
+            )
         }
 
         if !usePassthrough, quality == .medium {
@@ -297,9 +342,7 @@ public enum VideoCompressor: Sendable {
         }
 
         if !usePassthrough, originalBytes > 0 {
-            let factor = quality.targetSizeFactor(for: effectiveCodec, sourceIsHEVC: primarySub == kCMVideoCodecType_HEVC)
-            let target = Int64(Double(originalBytes) * factor)
-            var bounded = max(Int64(512 * 1024), min(originalBytes - 1024, target))
+            var bounded = max(Int64(512 * 1024), min(originalBytes - 1024, usualBytes))
             bounded = min(bounded, originalBytes - 1024)
             bounded = max(Int64(512 * 1024), bounded)
             session.fileLengthLimit = bounded
@@ -313,27 +356,132 @@ public enum VideoCompressor: Sendable {
         )
     }
 
-    private static func makeFPSCapVideoComposition(
-        compositionVideoTrack: AVAssetTrack,
+    /// Tries one output height after another until the whole video fits. `missed` means even the
+    /// smallest try is over the limit; the smallest complete try is kept either way.
+    private static func exportUnderSizeLimit(
+        _ limit: Int64,
+        usualBytes: Int64,
+        asset: AVAsset,
+        track: AVAssetTrack,
+        sourceTrack: AVAssetTrack,
+        duration: CMTime,
+        sourceFPS: Float,
+        cappedFPS: Int?,
+        hasAudio: Bool,
+        codec: VideoCodecFamily,
+        isHDR: Bool,
+        maxHeight: Int?,
+        outputURL: URL,
+        progressHandler: (@Sendable (Float) -> Void)?
+    ) async throws -> (missed: Bool, codec: VideoCodecFamily) {
+        let transform = try await sourceTrack.load(.preferredTransform)
+        let size = try await sourceTrack.load(.naturalSize).applying(transform)
+        let width = Int(abs(size.width)), height = Int(abs(size.height))
+        let fps = cappedFPS.map(Double.init) ?? (sourceFPS > 0 ? Double(sourceFPS) : 30)
+        let seconds = CMTimeGetSeconds(duration)
+        let heights = VideoSizeLimit.heightsToTry(
+            limitBytes: limit,
+            durationSeconds: seconds,
+            width: width,
+            height: height,
+            framesPerSecond: fps,
+            hasAudio: hasAudio,
+            codec: codec,
+            maxHeight: maxHeight
+        )
+
+        var attempts = heights.map { (lines: $0, codec: codec) }
+        // Apple's HEVC encoder stops shrinking sooner than its H.264 one. HDR has to stay HEVC.
+        if codec == .hevc, !isHDR, let last = heights.last { attempts.append((last, .h264)) }
+
+        // `outputURL` always holds the smallest complete export so far.
+        var smallest: (bytes: Int64, codec: VideoCodecFamily)?
+        for (lines, codec) in attempts {
+            try Task.checkCancellation()
+            let preset = codec == .hevc ? AVAssetExportPresetHEVCHighestQuality : AVAssetExportPresetHighestQuality
+            guard let session = AVAssetExportSession(asset: asset, presetName: preset) else {
+                throw VideoCompressionError.exportSessionUnavailable
+            }
+            session.shouldOptimizeForNetworkUse = true
+            // A ceiling, not a size to fill: a roomy limit shouldn't make a bigger file than no limit.
+            session.fileLengthLimit = min(
+                usualBytes,
+                VideoSizeLimit.videoBytes(limitBytes: limit, durationSeconds: seconds, hasAudio: hasAudio, codec: codec)
+            )
+            // Multi-pass stays off: with a tight limit it can produce a far bigger file.
+            let scale = Double(lines) / Double(max(1, min(width, height)))
+            if cappedFPS != nil || scale < 1 {
+                session.videoComposition = try await makeVideoComposition(
+                    track: track,
+                    sourceVideoTrack: sourceTrack,
+                    duration: duration,
+                    framesPerSecond: fps,
+                    scale: min(1, scale)
+                )
+            }
+
+            let attempt = outputURL.deletingLastPathComponent()
+                .appendingPathComponent("dinky_limit_\(UUID().uuidString)")
+                .appendingPathExtension("mp4")
+            defer { try? FileManager.default.removeItem(at: attempt) }
+            try await exportWithProgress(session: session, outputURL: attempt, progressHandler: progressHandler)
+
+            // An export session may stop early to respect its limit. A shortened video is never a result.
+            let exported = try await makeURLAsset(url: attempt).load(.duration)
+            guard CMTimeGetSeconds(exported) >= seconds - max(0.5, seconds * 0.01) else { continue }
+
+            let bytes = (try? attempt.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { Int64($0) } ?? .max
+            if bytes < smallest?.bytes ?? .max {
+                try? FileManager.default.removeItem(at: outputURL)
+                try FileManager.default.moveItem(at: attempt, to: outputURL)
+                smallest = (bytes, codec)
+            }
+            if bytes <= limit { return (false, codec) }
+        }
+        guard let smallest else {
+            throw VideoCompressionError.exportFailed("This video is too long to fit under the size limit.")
+        }
+        return (true, smallest.codec)
+    }
+
+    /// Frame-rate cap and downscale. `scale` keeps the shape; sides are rounded to even numbers, which
+    /// both codecs need.
+    private static func makeVideoComposition(
+        track: AVAssetTrack,
         sourceVideoTrack: AVAssetTrack,
         duration: CMTime,
-        cappedFPS: Int
+        framesPerSecond: Double,
+        scale: Double = 1
     ) async throws -> AVMutableVideoComposition {
         let instruction = AVMutableVideoCompositionInstruction()
         instruction.timeRange = CMTimeRange(start: .zero, duration: duration)
 
-        let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: compositionVideoTrack)
         let transform = try await sourceVideoTrack.load(.preferredTransform)
-        layer.setTransform(transform, at: .zero)
-        instruction.layerInstructions = [layer]
-
         let naturalSize = try await sourceVideoTrack.load(.naturalSize)
         let rot = naturalSize.applying(transform)
+        var renderSize = CGSize(width: abs(rot.width), height: abs(rot.height))
+        var layerTransform = transform
+        if scale < 1 {
+            let scaled = CGSize(
+                width: max(2, (renderSize.width * scale / 2).rounded() * 2),
+                height: max(2, (renderSize.height * scale / 2).rounded() * 2)
+            )
+            layerTransform = transform.concatenating(
+                CGAffineTransform(scaleX: scaled.width / renderSize.width, y: scaled.height / renderSize.height)
+            )
+            renderSize = scaled
+        }
+
+        let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
+        layer.setTransform(layerTransform, at: .zero)
+        instruction.layerInstructions = [layer]
 
         let vc = AVMutableVideoComposition()
         vc.instructions = [instruction]
-        vc.renderSize = CGSize(width: abs(rot.width), height: abs(rot.height))
-        vc.frameDuration = CMTime(value: 1, timescale: CMTimeScale(clamping: cappedFPS))
+        vc.renderSize = renderSize
+        vc.frameDuration = framesPerSecond.rounded() == framesPerSecond
+            ? CMTime(value: 1, timescale: CMTimeScale(framesPerSecond))
+            : CMTime(seconds: 1 / framesPerSecond, preferredTimescale: 60_000)
         return vc
     }
 

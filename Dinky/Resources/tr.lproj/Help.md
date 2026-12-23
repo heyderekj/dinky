@@ -25,6 +25,7 @@ Her şey Mac'inizde gerçekleşir. Hiçbir şey yüklenmedi.
 - **Dinky penceresine veya Dock simgesine **sürükleyip bırakın**.
 - **Dosyaları Aç…** — Bir sayfadan seçmek için `{{SK_OPEN_FILES}}`.
 - **Pano Sıkıştırma** — `{{SK_PASTE}}` Finder'da kopyalanan desteklenen bir **dosyayı** (resimler, videolar, PDF'ler) veya **ham resim** verilerini (ekran görüntülerinden veya tarayıcılardan PNG/TIFF) yapıştırır.
+- **Web adresi yapıştırma** — Bir görsel, video veya PDF bağlantısı indirilip sıkıştırılır. Bir web sayfası bağlantısı, sayfadaki görselleri en ağırdan başlayarak listeler; küçültmek istediklerinizi seçersiniz. Bir betiğin eklediği görseller eksik olabilir.
 - **Finder'da sağ tıklayın → Hizmetler → Dinky ile Sıkıştır** — her boyuttaki seçimlerde çalışır.
 - **Bir klasörü izleyin** — Dinky, içine giren yeni her şeyi sıkıştırır. (Aşağıdaki *İzleme klasörlerine* bakın.)
 - **Hızlı Eylem** — Sistem Ayarları → Klavye → Klavye Kısayolları → Hizmetler bölümünde "Dinky ile Sıkıştır" seçeneğine bir klavye kısayolu atayın.
@@ -62,7 +63,7 @@ Ana pencerenin sağındaki kenar çubuğu Dinky'ye **ne** yapması gerektiğini 
 Her kontrolü ortaya çıkarmak için **Ayarlar → Genel → Basit kenar çubuğunu kullan** seçeneğini kapatın (veya ayrı bölümleri açın):
 
 - **Resimler** — format, içerik ipucu (fotoğraf / illüstrasyon / ekran görüntüsü), maksimum genişlik, maksimum dosya boyutu.
-- **Videolar** — codec ailesi (H.264 / HEVC / AV1), kalite katmanı, şerit ses.
+- **Videolar** — codec ailesi (H.264 / HEVC / AV1), kalite katmanı, şerit ses. Yükleme sınırına uymak için **Dosya boyutunu sınırla** seçeneğini açıp örneğin 10 MB seçin; Dinky önce kaliteyi, gerekirse çözünürlüğü düşürür.
 - **PDF'ler** — metni ve bağlantıları koruyun veya mümkün olan en küçük dosya için görüntüleri düzleştirin.
 
 ---

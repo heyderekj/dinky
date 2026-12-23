@@ -12,6 +12,8 @@ public struct DinkyVideoCompressOptions: Sendable {
     public var fpsCapEnabled: Bool
     /// Target cap (60 / 30 / 24 / 15); normalized on merge from presets.
     public var fpsCap: Int
+    /// Size limit in megabytes (1 MB = 1,000,000 bytes); nil for none.
+    public var maxFileSizeMB: Int?
     public var smartQuality: Bool
     public var outputDir: URL?
     public var collisionStyle: CollisionNamingStyle
@@ -25,6 +27,7 @@ public struct DinkyVideoCompressOptions: Sendable {
         maxResolutionLines: Int? = nil,
         fpsCapEnabled: Bool = false,
         fpsCap: Int = VideoFPSCapPreset.defaultStoredFPS,
+        maxFileSizeMB: Int? = nil,
         smartQuality: Bool = true,
         outputDir: URL? = nil,
         collisionStyle: CollisionNamingStyle = .finderDuplicate,
@@ -37,6 +40,7 @@ public struct DinkyVideoCompressOptions: Sendable {
         self.maxResolutionLines = maxResolutionLines
         self.fpsCapEnabled = fpsCapEnabled
         self.fpsCap = fpsCap
+        self.maxFileSizeMB = maxFileSizeMB
         self.smartQuality = smartQuality
         self.outputDir = outputDir
         self.collisionStyle = collisionStyle

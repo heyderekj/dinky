@@ -302,11 +302,17 @@ struct ResultsRowView: View {
         if item.mediaType == .image, showsImageFormatConversionChip {
             base += ", " + imageFormatConversionAccessibilityLabel()
         }
+        if let mb = item.missedVideoSizeLimitMB, case .done = item.status {
+            base += ", " + overSizeLimitText(mb)
+        }
         if item.mediaType == .video {
             base += ", " + videoExportPolicyAccessibilityLabel()
         }
         if item.mediaType == .pdf {
             base += ", " + pdfExportPolicyAccessibilityLabel()
+            if item.pdfOCRFailed, case .done = item.status {
+                base += ", " + String(localized: "Not searchable", comment: "Results row chip: OCR failed on this scanned PDF, so it has no text layer.")
+            }
         }
         if item.mediaType == .audio {
             base += ", " + audioExportPolicyAccessibilityLabel()
@@ -445,6 +451,11 @@ struct ResultsRowView: View {
                 mediaChip(String(localized: "pdf", comment: "Results row: generic PDF chip until page count is known."))
                     .help(String(localized: "PDF document", comment: "Tooltip for generic PDF type chip."))
             }
+            // Stays at every width, like a missed size limit: without it the row looks like a normal result.
+            if item.pdfOCRFailed, case .done = item.status {
+                mediaChip(String(localized: "Not searchable", comment: "Results row chip: OCR failed on this scanned PDF, so it has no text layer."), color: .orange)
+                    .help(String(localized: "Text recognition didn't finish, so this scan was compressed without searchable text.", comment: "Tooltip: Not searchable chip."))
+            }
             if !compact {
                 mediaChip(pdfExportPolicyChipText())
                     .fixedSize()
@@ -460,6 +471,11 @@ struct ResultsRowView: View {
             } else {
                 mediaChip(String(localized: "video", comment: "Results row: generic video chip when content type was not classified (e.g. Smart Quality off)."))
                     .help(String(localized: "Video file", comment: "Tooltip for generic video type chip."))
+            }
+            // Stays at every width: without it a miss looks like a normal result.
+            if let mb = item.missedVideoSizeLimitMB, case .done = item.status {
+                mediaChip(overSizeLimitText(mb), color: .orange)
+                    .help(String(localized: "This is the smallest Dinky could make it without cutting it short.", comment: "Tooltip: video still over the size limit."))
             }
             if !compact {
                 if item.videoIsHDR {
@@ -598,10 +614,7 @@ struct ResultsRowView: View {
                                 .symbolEffect(.rotate, options: .repeating)
                                 .accessibilityHidden(true)
                         }
-                        ProgressView(value: progress, total: 1)
-                            .scaleEffect(0.72)
-                            .frame(width: 52)
-                            .tint(Self.progressBarTint)
+                        RowProgressBar(value: progress, tint: Self.progressBarTint)
                     }
                     .animation(rowProgressAnimation, value: progress)
                     Text("\(Int((progress * 100).rounded(.towardZero)))%")
@@ -617,9 +630,11 @@ struct ResultsRowView: View {
                                 .symbolEffect(.rotate, options: .repeating)
                                 .accessibilityHidden(true)
                         }
-                        ProgressView()
-                            .scaleEffect(0.65)
-                            .tint(Self.progressBarTint)
+                        if shouldReduceMotion {
+                            ProgressView()
+                                .scaleEffect(0.65)
+                                .tint(Self.progressBarTint)
+                        }
                     }
                     Text(String(localized: "Fetching", comment: "Download status indeterminate size."))
                         .font(.caption)
@@ -651,10 +666,7 @@ struct ResultsRowView: View {
                                         .symbolEffect(.rotate, options: .repeating)
                                         .accessibilityHidden(true)
                                 }
-                                ProgressView(value: p, total: 1)
-                                    .scaleEffect(0.72)
-                                    .frame(width: 52)
-                                    .tint(Self.progressBarTint)
+                                RowProgressBar(value: p, tint: Self.progressBarTint)
                             }
                             .animation(rowProgressAnimation, value: p)
                             Text("\(Int((p * 100).rounded(.towardZero)))%")
@@ -681,9 +693,11 @@ struct ResultsRowView: View {
                                 .symbolEffect(.rotate, options: .repeating)
                                 .accessibilityHidden(true)
                         }
-                        ProgressView()
-                            .scaleEffect(0.65)
-                            .tint(Self.progressBarTint)
+                        if shouldReduceMotion {
+                            ProgressView()
+                                .scaleEffect(0.65)
+                                .tint(Self.progressBarTint)
+                        }
                         Text(String(localized: "Working", comment: "Compression in progress label."))
                     }
                     .help(String(localized: "Compression in progress", comment: "Tooltip for processing row."))
@@ -787,12 +801,19 @@ struct ResultsRowView: View {
         .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.secondary.opacity(0.35)))
     }
 
-    private func mediaChip(_ label: String) -> some View {
+    private func overSizeLimitText(_ mb: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "Over %lld MB", comment: "Results row chip: the video didn't fit under the size limit."),
+            Int64(mb)
+        )
+    }
+
+    private func mediaChip(_ label: String, color: Color = .secondary) -> some View {
         Text(label)
             .lineLimit(1)
             .fixedSize()
             .font(.system(size: 9, weight: .semibold).lowercaseSmallCaps())
-            .foregroundStyle(Color.secondary)
+            .foregroundStyle(color)
             .padding(.horizontal, 5)
             .padding(.vertical, 1.5)
             .background(
@@ -908,5 +929,28 @@ private struct FileTypeIcon: View {
                 .foregroundStyle(color)
         }
         .frame(width: 28, height: 24)
+    }
+}
+
+/// A thin progress bar drawn in SwiftUI. `ProgressView` is an AppKit control underneath, and it announces every new
+/// value to accessibility in the middle of a redraw, which could send the window into an endless update loop.
+/// The percentage beside it says the same to VoiceOver.
+struct RowProgressBar: View {
+    let value: Double
+    let tint: Color
+    var width: CGFloat? = 38
+    var height: CGFloat = 4
+
+    var body: some View {
+        Capsule()
+            .fill(Color.primary.opacity(0.12))
+            .overlay {
+                Capsule()
+                    .fill(tint)
+                    .scaleEffect(x: min(1, max(0, value)), anchor: .leading)
+            }
+            .clipShape(Capsule())
+            .frame(width: width, height: height)
+            .accessibilityHidden(true)
     }
 }

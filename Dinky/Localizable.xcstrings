@@ -246,6 +246,160 @@
         }
       }
     },
+    "Not searchable" : {
+      "comment" : "Results row chip: OCR failed on this scanned PDF, so it has no text layer.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht durchsuchbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin texto buscable"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans recherche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ricercabile"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索不可"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색 불가"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet doorzoekbaar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não pesquisável"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без поиска"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aranamaz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法搜索"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法搜尋"
+          }
+        }
+      }
+    },
+    "Text recognition didn't finish, so this scan was compressed without searchable text." : {
+      "comment" : "Tooltip: Not searchable chip.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Texterkennung wurde nicht abgeschlossen, daher wurde dieser Scan ohne durchsuchbaren Text komprimiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reconocimiento de texto no terminó, así que este escaneo se comprimió sin texto buscable."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reconnaissance de texte n’a pas abouti ; ce scan a donc été compressé sans texte interrogeable."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il riconoscimento del testo non è stato completato, quindi questa scansione è stata compressa senza testo ricercabile."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキスト認識が完了しなかったため、このスキャンは検索可能なテキストなしで圧縮されました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 인식이 완료되지 않아 이 스캔은 검색 가능한 텍스트 없이 압축되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De tekstherkenning is niet voltooid, dus deze scan is gecomprimeerd zonder doorzoekbare tekst."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O reconhecimento de texto não foi concluído, então esta digitalização foi comprimida sem texto pesquisável."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распознавание текста не завершилось, поэтому этот скан сжат без текста для поиска."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin tanıma tamamlanmadı, bu yüzden bu tarama aranabilir metin olmadan sıkıştırıldı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本识别未完成，因此此扫描件压缩后不含可搜索文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字辨識未完成，因此這份掃描檔壓縮後不含可搜尋的文字。"
+          }
+        }
+      }
+    },
     "—" : {
       "comment" : "Em dash when download size unknown.",
       "localizations" : {
@@ -5991,6 +6145,83 @@
         }
       }
     },
+    "Checking images: %1$lld of %2$lld" : {
+      "comment" : "Web page images sheet: status; done, then total.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden geprüft: %1$lld von %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisando imágenes: %1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification des images : %1$lld sur %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo immagini: %1$lld di %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像を確認中: %1$lld / %2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지 확인 중: %1$lld/%2$lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingen controleren: %1$lld van %2$lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificando imagens: %1$lld de %2$lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка изображений: %1$lld из %2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görseller denetleniyor: %1$lld / %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查图像：%1$lld / %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查圖像：%1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "Choose" : {
       "comment" : "Open panel default button.",
       "localizations" : {
@@ -7095,6 +7326,83 @@
     },
     "Compress ${videos}" : {
 
+    },
+    "Compress (%lld)" : {
+      "comment" : "Web page images sheet: compress the ticked images; argument is how many.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komprimieren (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprimir (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compresser (%lld)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprimi (%lld)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圧縮 (%lld)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "압축 (%lld)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprimeren (%lld)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprimir (%lld)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжать (%lld)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıkıştır (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩 (%lld)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "壓縮 (%lld)"
+          }
+        }
+      }
     },
     "Compress 1 file" : {
       "comment" : "Main window: primary action when one file is queued.",
@@ -14922,6 +15230,83 @@
     "Forward" : {
       "comment" : "Preferences toolbar."
     },
+    "Found: %1$lld · Total size: %2$@" : {
+      "comment" : "Web page images sheet: number of images, then their combined size.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefunden: %1$lld · Gesamtgröße: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontradas: %1$lld · Tamaño total: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouvées : %1$lld · Taille totale : %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trovate: %1$lld · Dimensione totale: %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検出数: %1$lld · 合計サイズ: %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찾음: %1$lld · 전체 크기: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gevonden: %1$lld · Totale grootte: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontradas: %1$lld · Tamanho total: %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдено: %1$lld · Общий размер: %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulunan: %1$lld · Toplam boyut: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到：%1$lld · 总大小：%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到：%1$lld · 總大小：%2$@"
+          }
+        }
+      }
+    },
     "Frame rate" : {
       "comment" : "Sidebar Video: FPS control label."
     },
@@ -17687,6 +18072,160 @@
         }
       }
     },
+    "Images a script adds to the page may be missing." : {
+      "comment" : "Web page images sheet: footnote.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder, die ein Skript hinzufügt, können fehlen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pueden faltar las imágenes que añade un script."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les images ajoutées par un script peuvent manquer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le immagini aggiunte da uno script potrebbero mancare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリプトで追加される画像は表示されないことがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트가 추가하는 이미지는 빠질 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingen die een script toevoegt, kunnen ontbreken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagens adicionadas por um script podem não aparecer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изображения, которые добавляет скрипт, могут отсутствовать."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir betiğin eklediği görseller eksik olabilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过脚本添加的图像可能不会列出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過腳本加入的圖像可能不會列出。"
+          }
+        }
+      }
+    },
+    "Images on %@" : {
+      "comment" : "Web page images sheet title; argument is the site, e.g. example.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder auf %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imágenes en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images sur %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immagini su %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の画像"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 이미지"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingen op %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagens em %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изображения на %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üzerindeki görseller"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的图像"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的圖像"
+          }
+        }
+      }
+    },
     "Images: converts to %@" : {
       "comment" : "Compression confirm: fixed image format; argument is format name."
     },
@@ -18972,6 +19511,83 @@
     },
     "Lowers output FPS when the source runs faster than the cap (great for screen recordings). Unchanged when the source is already at or below this rate." : {
       "comment" : "Sidebar Video: FPS cap helper."
+    },
+    "Lowers quality first, then resolution if it has to. Long videos lose the most." : {
+      "comment" : "Video size limit helper.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senkt zuerst die Qualität und nur wenn nötig die Auflösung. Lange Videos verlieren am meisten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero baja la calidad y, solo si hace falta, la resolución. Los vídeos largos son los que más pierden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduit d’abord la qualité, puis la résolution si nécessaire. Les longues vidéos perdent le plus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riduce prima la qualità e poi, se serve, la risoluzione. I video lunghi perdono di più."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず画質を下げ、必要な場合だけ解像度も下げます。長いビデオほど影響が大きくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 품질을 낮추고 필요한 경우에만 해상도를 낮춥니다. 긴 비디오일수록 손실이 큽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlaagt eerst de kwaliteit en alleen als het moet de resolutie. Lange video's verliezen het meest."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduz primeiro a qualidade e, só se precisar, a resolução. Vídeos longos perdem mais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала снижает качество, затем при необходимости разрешение. Длинные видео теряют больше всего."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce kaliteyi, gerekirse çözünürlüğü düşürür. En çok uzun videolar etkilenir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先降低质量，必要时再降低分辨率。视频越长，损失越大。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先降低品質，必要時再降低解析度。影片越長，損失越大。"
+          }
+        }
+      }
     },
     "Make it dinky" : {
       "comment" : "Floating dropzone: call to action while files are dragged.",
@@ -20883,6 +21499,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無增益"
+          }
+        }
+      }
+    },
+    "No images found. This page may add its images with a script, which Dinky can’t see. You can still paste the address of a single image." : {
+      "comment" : "Web page images sheet: nothing found.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Bilder gefunden. Vielleicht fügt diese Seite ihre Bilder per Skript hinzu, das kann Dinky nicht sehen. Du kannst weiterhin die Adresse eines einzelnen Bildes einfügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron imágenes. Puede que esta página las añada con un script, y Dinky no puede verlas. Aún puedes pegar la dirección de una sola imagen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune image trouvée. Cette page ajoute peut-être ses images avec un script, ce que Dinky ne peut pas voir. Vous pouvez toujours coller l’adresse d’une seule image."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna immagine trovata. Forse questa pagina aggiunge le immagini con uno script, che Dinky non può vedere. Puoi comunque incollare l'indirizzo di una singola immagine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像が見つかりませんでした。このページはスクリプトで画像を追加している可能性があり、Dinky からは見えません。画像単体のアドレスをペーストすることはできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지를 찾을 수 없습니다. 이 페이지는 스크립트로 이미지를 추가할 수 있는데, Dinky는 이를 볼 수 없습니다. 개별 이미지의 주소는 붙여넣을 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen afbeeldingen gevonden. Misschien voegt deze pagina ze toe met een script, en dat kan Dinky niet zien. Je kunt nog steeds het adres van één afbeelding plakken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma imagem encontrada. Talvez esta página adicione as imagens com um script, que o Dinky não consegue ver. Você ainda pode colar o endereço de uma única imagem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изображения не найдены. Возможно, страница добавляет их скриптом, а Dinky этого не видит. Вы всё равно можете вставить адрес отдельного изображения."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görsel bulunamadı. Bu sayfa görsellerini bir betikle ekliyor olabilir ve Dinky bunu göremez. Yine de tek bir görselin adresini yapıştırabilirsiniz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到图像。此网页可能通过脚本添加图像，Dinky 无法看到。你仍可粘贴单张图像的地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到圖像。此網頁可能透過腳本加入圖像，Dinky 無法看到。你仍可貼上單張圖像的地址。"
           }
         }
       }
@@ -23602,6 +24295,83 @@
     },
     "Output: .mp4 using %@. Smart Quality picks encoder strength per clip (HDR may use HEVC)." : {
       "comment" : "Results row: video policy tooltip."
+    },
+    "Over %lld MB" : {
+      "comment" : "Results row chip: the video didn't fit under the size limit.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über %lld MB"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más de %lld MB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus de %lld Mo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oltre %lld MB"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld MB 超"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld MB 초과"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boven %lld MB"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acima de %lld MB"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Больше %lld МБ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld MB üzerinde"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过 %lld MB"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超過 %lld MB"
+          }
+        }
+      }
     },
     "Overrides default" : {
       "comment" : "Settings UI: preset differs from global preference."
@@ -26671,6 +27441,83 @@
         }
       }
     },
+    "Reading the page…" : {
+      "comment" : "Web page images sheet: status.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite wird gelesen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo la página…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture de la page…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettura della pagina…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページを読み込み中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지를 읽는 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina lezen…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lendo a página…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтение страницы…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfa okunuyor…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取网页…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在讀取網頁…"
+          }
+        }
+      }
+    },
     "Ready" : {
       "comment" : "Menu bar panel status: idle.",
       "localizations" : {
@@ -29361,6 +30208,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇全部"
+          }
+        }
+      }
+    },
+    "Select None" : {
+      "comment" : "Web page images sheet: untick every image.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl aufheben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No seleccionar nada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout désélectionner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deseleziona tutto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択を解除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 선택 해제"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niets selecteren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desmarcar tudo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Снять выбор"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiçbirini seçme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消全选"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消全選"
           }
         }
       }
@@ -33103,6 +34027,83 @@
         }
       }
     },
+    "That link is a web page. Paste it into Dinky’s main window to see its images." : {
+      "comment" : "Link download error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Link führt zu einer Webseite. Füge ihn im Hauptfenster von Dinky ein, um ihre Bilder zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese enlace es una página web. Pégalo en la ventana principal de Dinky para ver sus imágenes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce lien est une page web. Collez-le dans la fenêtre principale de Dinky pour voir ses images."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel link è una pagina web. Incollalo nella finestra principale di Dinky per vederne le immagini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリンクは Web ページです。Dinky のメインウインドウにペーストすると、ページ内の画像が表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 링크는 웹페이지입니다. Dinky의 메인 윈도우에 붙여넣으면 페이지의 이미지를 볼 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die link is een webpagina. Plak hem in het hoofdvenster van Dinky om de afbeeldingen te zien."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse link é uma página da web. Cole-o na janela principal do Dinky para ver as imagens."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта ссылка ведёт на веб-страницу. Вставьте её в главное окно Dinky, чтобы увидеть изображения."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu bağlantı bir web sayfası. Görsellerini görmek için Dinky'nin ana penceresine yapıştırın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该链接是一个网页。将它粘贴到 Dinky 主窗口即可查看其中的图像。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該連結是一個網頁。將它貼到 Dinky 主視窗即可查看其中的圖像。"
+          }
+        }
+      }
+    },
     "That link is restricted (403)." : {
       "comment" : "Link download error.",
       "localizations" : {
@@ -33176,83 +34177,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "該連結受限（403）。"
-          }
-        }
-      }
-    },
-    "That link points to a webpage, not an image, video, or PDF. Try copying the image address instead." : {
-      "comment" : "Link download error.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Link führt zu einer Webseite, nicht zu einem Bild, Video oder PDF. Kopiere stattdessen die Bildadresse."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ese enlace lleva a una página web, no a una imagen, vídeo o PDF. Prueba a copiar la dirección de la imagen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce lien mène à une page web, pas à une image, une vidéo ou un PDF. Copiez plutôt l’adresse de l’image."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il link porta a una pagina web, non a un’immagine, un video o un PDF. Prova a copiare l’indirizzo dell’immagine."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "そのリンクは画像・ビデオ・PDF ではなく Web ページを指しています。代わりに画像のアドレスをコピーしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 링크는 이미지, 비디오, PDF가 아닌 웹 페이지를 가리킵니다. 대신 이미지 주소를 복사해 보세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die link verwijst naar een webpagina, niet naar een afbeelding, video of pdf. Kopieer in plaats daarvan het afbeeldingsadres."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esse link leva a uma página da web, não a uma imagem, vídeo ou PDF. Tente copiar o endereço da imagem."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ссылка ведёт на веб-страницу, а не на изображение, видео или PDF. Попробуйте скопировать адрес изображения."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu bağlantı bir görüntüye, videoya veya PDF’e değil, bir web sayfasına gidiyor. Bunun yerine görüntü adresini kopyalamayı dene."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该链接指向网页，而不是图像、视频或 PDF。请尝试拷贝图像地址。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "該連結指向網頁，而不是影像、影片或 PDF。請試著拷貝影像位址。"
           }
         }
       }
@@ -34220,6 +35144,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這不會清除歷史記錄中的每個會話清單。"
+          }
+        }
+      }
+    },
+    "This is the smallest Dinky could make it without cutting it short." : {
+      "comment" : "Tooltip: video still over the size limit.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleiner ging es mit Dinky nicht, ohne das Video zu kürzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es lo más pequeño que Dinky pudo dejarlo sin recortar su duración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le plus petit résultat possible pour Dinky sans raccourcir la vidéo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È il più piccolo che Dinky è riuscito a ottenere senza accorciare il video."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオを途中で切らずに Dinky が縮小できる最小サイズです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비디오를 잘라 내지 않고 Dinky가 만들 수 있는 가장 작은 크기입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleiner kon Dinky het niet maken zonder de video in te korten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É o menor que o Dinky conseguiu sem encurtar o vídeo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это наименьший размер, которого Dinky смог добиться, не обрезая видео."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinky'nin videoyu kısaltmadan ulaşabildiği en küçük boyut bu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是 Dinky 在不截短视频的情况下能压缩到的最小大小。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是 Dinky 在不截短影片的情況下能壓縮到的最小大小。"
           }
         }
       }
@@ -36506,6 +37507,83 @@
     },
     "Videos: Smart Quality picks Balanced or High per clip (HDR uses HEVC when needed)." : {
       "comment" : "Compression confirm: video smart quality."
+    },
+    "Videos: under %lld MB each" : {
+      "comment" : "Compression confirm: video size limit.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videos: jeweils unter %lld MB"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vídeos: menos de %lld MB cada uno"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéos : moins de %lld Mo chacune"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video: meno di %lld MB ciascuno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオ: それぞれ %lld MB 未満"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비디오: 각각 %lld MB 미만"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video's: elk onder %lld MB"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vídeos: menos de %lld MB cada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео: каждое меньше %lld МБ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videolar: her biri %lld MB altında"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频：每个小于 %lld MB"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "影片：每部小於 %lld MB"
+          }
+        }
+      }
     },
     "Visit dinkyfiles.com" : {
       "comment" : "Help menu: open marketing site.",

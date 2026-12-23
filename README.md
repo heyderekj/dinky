@@ -4,7 +4,7 @@ A small macOS utility that compresses **images**, **videos**, and **PDFs**. Drop
 
 **For images:** supports JPG, PNG, WebP, AVIF, HEIC/HEIF, TIFF, and BMP. Outputs WebP, AVIF, lossless PNG, HEIC, or JPEG depending on your preference.
 
-**For video:** export to MP4 with H.264 or HEVC and quality presets. 
+**For video:** export to MP4 with H.264 or HEVC and quality presets, with an optional size limit. 
 
 **For PDFs:** flatten pages (default) for reliable smaller files on most scans and image-heavy documents, or preserve text and links for a best-effort stream rewrite when size is secondary. Scan-like PDFs can optionally run Vision OCR first (on-device) to lay down a text layer, then your chosen flatten or preserve pass — born-digital PDFs skip OCR. Strips metadata (where applicable), respects max dimensions and file size targets for images, and saves next to the original by default.
 
@@ -41,9 +41,10 @@ Hey! I'm [Derek Castelli](https://www.heyderekj.com), a full-time freelance web 
 - **Menu bar panel** — Open Files, Clipboard Compress, the floating dropzone switch, and your latest results (drag one out or click to show it in Finder)
 - **Clipboard compress** — paste a copied image straight into Dinky with ⌘⇧V; the hotkey works system-wide, even when Dinky isn't focused
 - **Compress from a URL** — drop or paste a direct `http(s)` link to an image, video, or PDF; Dinky downloads it (max 500 MB) into a temp folder, compresses, and cleans up after itself
+- **Images from a web page** — paste a page address and Dinky lists its images, heaviest first, so you can pick which ones to shrink
 - **Format conversion (images)** — Auto, WebP, AVIF, lossless PNG, HEIC, or JPEG; Auto picks WebP or AVIF per image, and JPEG is there for apps that can't open WebP
 - **PDF compression** — flatten (default) or preserve text and links (qpdf + PDFKit); optional Vision **OCR** on scan-like documents for searchability before flatten or preserve
-- **Video compression** — export to MP4 with H.264 or HEVC and quality presets
+- **Video compression** — export to MP4 with H.264 or HEVC and quality presets; optional size limit, such as under 10 MB
 - **Compression presets** — save named presets with format, quality, limits, destination, watch folder, and filename settings; apply in one click
 - **Before & after preview** — side-by-side or slider view to compare original and compressed (images)
 - **Watch folder** — point Dinky at a folder and new supported files are compressed automatically; global or per-preset with its own folder
