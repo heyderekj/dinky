@@ -1,4 +1,5 @@
 import SwiftUI
+import DinkyCoreShared
 import AppKit
 import ImageIO
 
@@ -202,6 +203,6 @@ struct ImagePreviewSheet: View {
     }
 
     private func formattedSize(_ bytes: Int64) -> String {
-        String(format: "%.2f MB", Double(bytes) / 1_048_576)
+        String(format: "%.2f MB", FinderSize.megabytes(bytes))
     }
 }

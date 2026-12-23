@@ -1,4 +1,5 @@
 import SwiftUI
+import DinkyCoreShared
 
 struct HistorySheet: View {
     @EnvironmentObject var prefs: DinkyPreferences
@@ -66,8 +67,8 @@ struct HistorySheet: View {
     }
 
     private var lifetimeSavedFormatted: String {
-        let mb = Double(prefs.lifetimeSavedBytes) / 1_048_576
-        if mb >= 1024 { return String(format: "%.1f GB", mb / 1024) }
+        let mb = FinderSize.megabytes(prefs.lifetimeSavedBytes)
+        if mb >= 1000 { return String(format: "%.1f GB", mb / 1000) }
         return String(format: "%.0f MB", mb)
     }
 
@@ -129,8 +130,8 @@ struct HistorySheet: View {
     }
 
     private func formattedSize(_ bytes: Int64) -> String {
-        let mb = Double(bytes) / 1_048_576
-        if mb >= 1024 { return String(format: "%.1f GB", mb / 1024) }
+        let mb = FinderSize.megabytes(bytes)
+        if mb >= 1000 { return String(format: "%.1f GB", mb / 1000) }
         return String(format: "%.1f MB", mb)
     }
 }

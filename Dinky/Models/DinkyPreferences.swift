@@ -747,7 +747,7 @@ final class DinkyPreferences: ObservableObject {
         let scaleOn = d.object(forKey: "resizePercentEnabled") as? Bool ?? false
         let scalePct = scaleOn ? (d.object(forKey: "resizePercent") as? Int ?? 50) : nil
         let maxFSOn = d.object(forKey: "maxFileSizeEnabled") as? Bool ?? false
-        let maxFS = maxFSOn ? (d.object(forKey: "maxFileSizeKB") as? Int ?? 2048) : nil
+        let maxFS = maxFSOn ? FinderSize.limitKB(savedKB: d.object(forKey: "maxFileSizeKB") as? Int ?? 2048) : nil
         let concurrentRaw = d.object(forKey: "concurrentTasks") as? Int ?? 3
         let parallelLimit = normalizedConcurrentTasks(concurrentRaw)
         let chromaRaw = d.string(forKey: "chromaSubsampling") ?? ChromaSubsampling.auto.rawValue
