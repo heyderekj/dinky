@@ -872,7 +872,7 @@ struct ResultsRowView: View {
     }
 
 private func bytes(_ n: Int64) -> String {
-        String(format: String(localized: "%.2f MB", comment: "File size with megabytes unit."), Double(n) / 1_048_576)
+        String(format: String(localized: "%.2f MB", comment: "File size with megabytes unit."), FinderSize.megabytes(n))
     }
 
     // MARK: - Tooltips for skipped / no-gain chips
@@ -888,11 +888,11 @@ private func bytes(_ n: Int64) -> String {
         let diff = attemptedSize - originalSize
         if pdfOutputMode == .preserveStructure, diff > 0 {
             return String(format: String(localized: "System PDF rewrite would have been %.2f MB larger (not saved). Click for details.", comment: "Zero-gain tooltip: preserve PDF."),
-                          Double(diff) / 1_048_576)
+                          FinderSize.megabytes(diff))
         }
         if diff > 0 {
             return String(format: String(localized: "Compressed version was %.2f MB larger. Original kept. Click for details.", comment: "Zero-gain tooltip."),
-                          Double(diff) / 1_048_576)
+                          FinderSize.megabytes(diff))
         }
         return String(localized: "Compressed version wasn't smaller. Original kept. Click for details.", comment: "Zero-gain tooltip.")
     }

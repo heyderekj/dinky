@@ -1,4 +1,5 @@
 import AppKit
+import DinkyCoreShared
 import SwiftUI
 
 // MARK: - Error detail sheet
@@ -206,7 +207,7 @@ struct CompressionZeroGainDetailView: View {
 
     private var diffText: String {
         let diff = attemptedSize - originalSize
-        let mb = Double(abs(diff)) / 1_048_576
+        let mb = FinderSize.megabytes(abs(diff))
         if diff > 0 {
             return String(format: String(localized: "%.2f MB larger", comment: "Comparison: output larger than original."), mb)
         }
@@ -320,7 +321,7 @@ struct CompressionZeroGainDetailView: View {
     }
 
     private func bytes(_ n: Int64) -> String {
-        String(format: String(localized: "%.2f MB", comment: "File size with megabytes unit."), Double(n) / 1_048_576)
+        String(format: String(localized: "%.2f MB", comment: "File size with megabytes unit."), FinderSize.megabytes(n))
     }
 
     private func sizePill(_ label: String, value: String, highlight: Bool = false) -> some View {

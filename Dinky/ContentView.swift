@@ -1120,13 +1120,13 @@ final class ContentViewModel: ObservableObject {
         if let p = activePreset(for: item) {
             return CompressionGoals(
                 maxWidth: p.maxWidthEnabled ? p.maxWidth : nil,
-                maxFileSizeKB: p.maxFileSizeEnabled ? p.maxFileSizeKB : nil,
+                maxFileSizeKB: p.maxFileSizeEnabled ? FinderSize.limitKB(savedKB: p.maxFileSizeKB) : nil,
                 scalePercent: p.resizePercentEnabled ? p.resizePercent : nil
             )
         }
         return CompressionGoals(
             maxWidth: prefs.maxWidthEnabled ? prefs.maxWidth : nil,
-            maxFileSizeKB: prefs.maxFileSizeEnabled ? prefs.maxFileSizeKB : nil,
+            maxFileSizeKB: prefs.maxFileSizeEnabled ? FinderSize.limitKB(savedKB: prefs.maxFileSizeKB) : nil,
             scalePercent: prefs.resizePercentEnabled ? prefs.resizePercent : nil
         )
     }
@@ -1526,7 +1526,7 @@ final class ContentViewModel: ObservableObject {
         let grayscalePref = preset?.pdfGrayscale ?? prefs.pdfGrayscale
         let pdfMaxFSEnabled = preset?.pdfMaxFileSizeEnabled ?? prefs.pdfMaxFileSizeEnabled
         let pdfTargetBytes: Int64? = pdfMaxFSEnabled
-            ? Int64((preset?.pdfMaxFileSizeKB ?? prefs.pdfMaxFileSizeKB) * 1024)
+            ? FinderSize.limitBytes(savedKB: preset?.pdfMaxFileSizeKB ?? prefs.pdfMaxFileSizeKB)
             : nil
         let pdfResolutionDownsampling = outputMode == .preserveStructure
             && (preset?.pdfResolutionDownsampling ?? prefs.pdfResolutionDownsampling)
