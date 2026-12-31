@@ -1,57 +1,55 @@
+import CryptoKit
 import XCTest
 
-/// The updater must refuse anything that isn't a Dinky signed by our team.
+/// The updater must refuse anything our update key didn't sign, and anything but the promised version.
 final class UpdateSignatureTests: XCTestCase {
 
-    private var dir: URL!
+    private let key = Curve25519.Signing.PrivateKey()
+    private let download = Data("a zip".utf8)
 
-    override func setUpWithError() throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("update-signature-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    private var publicKey: String { key.publicKey.rawRepresentation.base64EncodedString() }
+
+    /// Same format as tools/update-key.swift writes.
+    private func sign(_ data: Data, with key: Curve25519.Signing.PrivateKey) throws -> Data {
+        Data((try key.signature(for: data).base64EncodedString() + "\n").utf8)
     }
 
-    override func tearDownWithError() throws {
-        try FileManager.default.removeItem(at: dir)
+    func testAcceptsADownloadSignedWithTheKey() throws {
+        XCTAssertTrue(UpdateSignature.isValid(try sign(download, with: key), for: download, publicKey: publicKey))
     }
 
-    /// A tiny app that claims to be Dinky, ad-hoc signed the way anyone could.
-    private func makeAdHocApp() throws -> URL {
-        let app = dir.appendingPathComponent("Dinky.app")
-        let macOS = app.appendingPathComponent("Contents/MacOS")
-        try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: macOS.appendingPathComponent("Dinky"))
-        let info: [String: Any] = ["CFBundleIdentifier": "com.dinky.app", "CFBundleExecutable": "Dinky", "CFBundlePackageType": "APPL"]
-        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
-            .write(to: app.appendingPathComponent("Contents/Info.plist"))
-        let sign = Process()
-        sign.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
-        sign.arguments = ["--force", "--sign", "-", app.path]
-        sign.standardError = FileHandle.nullDevice
-        try sign.run()
-        sign.waitUntilExit()
-        XCTAssertEqual(sign.terminationStatus, 0)
-        return app
+    func testRefusesAChangedDownload() throws {
+        XCTAssertFalse(UpdateSignature.isValid(try sign(download, with: key), for: download + [0], publicKey: publicKey))
     }
 
-    func testRefusesAdHocAppWithOurIdentifier() throws {
-        let app = try makeAdHocApp()
-        XCTAssertTrue(UpdateSignature.isTrusted(app, requirement: #"identifier "com.dinky.app""#), "the fixture itself should be validly signed")
-        XCTAssertFalse(UpdateSignature.isTrusted(app))
+    func testRefusesAnotherKeyAndJunk() throws {
+        XCTAssertFalse(UpdateSignature.isValid(try sign(download, with: .init()), for: download, publicKey: publicKey))
+        XCTAssertFalse(UpdateSignature.isValid(try sign(download, with: .init()), for: download))
+        XCTAssertFalse(UpdateSignature.isValid(Data(), for: download, publicKey: publicKey))
+        XCTAssertFalse(UpdateSignature.isValid(Data("Not Found".utf8), for: download, publicKey: publicKey))
     }
 
-    func testRefusesAppChangedAfterSigning() throws {
-        let app = try makeAdHocApp()
-        try Data("changed".utf8).write(to: app.appendingPathComponent("Contents/Info.plist"))
-        XCTAssertFalse(UpdateSignature.isTrusted(app, requirement: #"identifier "com.dinky.app""#))
+    func testTheShippedKeyIsUsable() throws {
+        let raw = try XCTUnwrap(Data(base64Encoded: UpdateSignature.publicKey))
+        XCTAssertNoThrow(try Curve25519.Signing.PublicKey(rawRepresentation: raw))
+        XCTAssertEqual(raw.count, 32)
     }
 
-    func testRefusesAppFromAnotherDeveloper() {
-        let calculator = URL(fileURLWithPath: "/System/Applications/Calculator.app")
-        XCTAssertTrue(UpdateSignature.isTrusted(calculator, requirement: "anchor apple"))
-        XCTAssertFalse(UpdateSignature.isTrusted(calculator))
-    }
-
-    func testRefusesMissingApp() {
-        XCTAssertFalse(UpdateSignature.isTrusted(dir.appendingPathComponent("Nope.app")))
+    func testOnlyThePromisedAppAndVersion() throws {
+        let app = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).app")
+        let contents = app.appendingPathComponent("Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: app) }
+        func write(_ identifier: String, _ version: String) throws {
+            let info = ["CFBundleIdentifier": identifier, "CFBundleShortVersionString": version]
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+                .write(to: contents.appendingPathComponent("Info.plist"))
+        }
+        XCTAssertFalse(UpdateSignature.isExpected(app, version: "9.0.0"))
+        try write("com.dinky.app", "9.0.0")
+        XCTAssertTrue(UpdateSignature.isExpected(app, version: "9.0.0"))
+        XCTAssertFalse(UpdateSignature.isExpected(app, version: "9.0.1"))
+        try write("com.example.app", "9.0.0")
+        XCTAssertFalse(UpdateSignature.isExpected(app, version: "9.0.0"))
     }
 }

@@ -10523,9 +10523,6 @@
     "Could not write the compressed image file." : {
       "comment" : "Error when ImageIO fails to finalize output."
     },
-    "Couldn't mount the update disk image." : {
-      "comment" : "In-app updater error."
-    },
     "Couldn’t phone home." : {
       "comment" : "Manual update: network error title.",
       "localizations" : {
