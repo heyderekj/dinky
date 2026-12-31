@@ -79,6 +79,9 @@
 		SSR000001000000000000001 /* SummaryStatRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = SSR100001000000000000001 /* SummaryStatRow.swift */; };
 		UB000001000000000000001 /* UpdateBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = UB100001000000000000001 /* UpdateBanner.swift */; };
 		UC000001000000000000001 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = UC100001000000000000001 /* UpdateChecker.swift */; };
+		UPDSIGBLD00000000000001 /* UpdateSignature.swift in Sources */ = {isa = PBXBuildFile; fileRef = UPDSIGREF00000000000001 /* UpdateSignature.swift */; };
+		UPDSIGTBD00000000000001 /* UpdateSignatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = UPDSIGTRF00000000000001 /* UpdateSignatureTests.swift */; };
+		UPDSIGXBD00000000000001 /* UpdateSignature.swift in Sources */ = {isa = PBXBuildFile; fileRef = UPDSIGREF00000000000001 /* UpdateSignature.swift */; };
 		UD000001000000000000001 /* URLDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = UD100001000000000000001 /* URLDownloader.swift */; };
 		PF000001000000000000001 /* PageImageFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = PF100001000000000000001 /* PageImageFinder.swift */; };
 		WR000001000000000000001 /* WatchRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = WR100001000000000000001 /* WatchRegistry.swift */; };
@@ -168,6 +171,8 @@
 		SSR100001000000000000001 /* SummaryStatRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryStatRow.swift; sourceTree = "<group>"; };
 		UB100001000000000000001 /* UpdateBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateBanner.swift; sourceTree = "<group>"; };
 		UC100001000000000000001 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
+		UPDSIGREF00000000000001 /* UpdateSignature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSignature.swift; sourceTree = "<group>"; };
+		UPDSIGTRF00000000000001 /* UpdateSignatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSignatureTests.swift; sourceTree = "<group>"; };
 		UD100001000000000000001 /* URLDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDownloader.swift; sourceTree = "<group>"; };
 		PF100001000000000000001 /* PageImageFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageImageFinder.swift; sourceTree = "<group>"; };
 		WR100001000000000000001 /* WatchRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRegistry.swift; sourceTree = "<group>"; };
@@ -330,6 +335,7 @@
 			isa = PBXGroup;
 			children = (
 				UC100001000000000000001 /* UpdateChecker.swift */,
+				UPDSIGREF00000000000001 /* UpdateSignature.swift */,
 				CU100001000000000000001 /* CompressionUndo.swift */,
 				UD100001000000000000001 /* URLDownloader.swift */,
 				PF100001000000000000001 /* PageImageFinder.swift */,
@@ -356,6 +362,7 @@
 			isa = PBXGroup;
 			children = (
 				XTREF00000000000000001 /* PDFScanDetectionTests.swift */,
+				UPDSIGTRF00000000000001 /* UpdateSignatureTests.swift */,
 			);
 			path = DinkyTests;
 			sourceTree = "<group>";
@@ -527,6 +534,7 @@
 				BB000001000000000000001 /* SidebarView.swift in Sources */,
 				SC000001000000000000001 /* SettingsChrome.swift in Sources */,
 				UC000001000000000000001 /* UpdateChecker.swift in Sources */,
+				UPDSIGBLD00000000000001 /* UpdateSignature.swift in Sources */,
 				UB000001000000000000001 /* UpdateBanner.swift in Sources */,
 				RB000001000000000000001 /* ReviewPromptBanner.swift in Sources */,
 				ICFR0000010000000000001 /* ImageCompressionFormatResolver.swift in Sources */,
@@ -570,6 +578,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				XTBLD00000000000000001 /* PDFScanDetectionTests.swift in Sources */,
+				UPDSIGTBD00000000000001 /* UpdateSignatureTests.swift in Sources */,
+				UPDSIGXBD00000000000001 /* UpdateSignature.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

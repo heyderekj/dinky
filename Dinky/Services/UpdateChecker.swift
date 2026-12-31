@@ -11,7 +11,8 @@ final class UpdateChecker: ObservableObject {
     // MARK: - Published state
     @Published var availableVersion: String? = nil   // nil = up to date or unchecked
     @Published var releaseURL: URL? = nil            // e.g. https://github.com/.../releases/tag/v1.1.0
-    @Published var downloadURL: URL? = nil           // direct DMG link
+    @Published var downloadURL: URL? = nil           // zip; set only when its signature is there too
+    private var signatureURL: URL?
     @Published var isChecking: Bool = false
     @Published var installState: InstallState = .idle
 
@@ -86,13 +87,13 @@ final class UpdateChecker: ObservableObject {
                 return .upToDate
             }
 
-            // Prefer the zip for in-app install (no hdiutil, no Gatekeeper scan).
-            // Fall back to DMG if zip isn't present (older releases).
             availableVersion = remote
             releaseURL = URL(string: release.html_url)
-            let asset = release.assets.first(where: { $0.name.lowercased().hasSuffix(".zip") })
-                     ?? release.assets.first(where: { $0.name.lowercased().hasSuffix(".dmg") })
-            downloadURL = asset.flatMap { URL(string: $0.browser_download_url) }
+            // The in-app install needs the zip and the signature release.sh made for it.
+            let zip = release.assets.first(where: { $0.name.lowercased().hasSuffix(".zip") })
+            let signature = zip.flatMap { zip in release.assets.first(where: { $0.name == zip.name + ".sig" }) }
+            signatureURL = signature.flatMap { URL(string: $0.browser_download_url) }
+            downloadURL = signatureURL == nil ? nil : zip.flatMap { URL(string: $0.browser_download_url) }
             if downloadURL == nil {
                 return .updateAvailableMissingAsset(version: remote)
             }
@@ -149,59 +150,43 @@ final class UpdateChecker: ObservableObject {
     /// Copying over `Bundle.main.bundleURL` while running hangs — never do that in-process.
     func downloadAndInstall() async {
         guard case .idle = installState else { return }
-        guard let assetURL = downloadURL else {
+        guard let assetURL = downloadURL, let signatureURL, let version = availableVersion else {
             installState = .failed(String(localized: "This release has no installable asset yet. Try again in a minute or open What’s new.", comment: "In-app updater: release missing zip/dmg asset."))
             return
         }
         installState = .downloading(progress: 0)
 
+        let fm = FileManager.default
+        var cleanupPaths: [String] = []
+
         do {
             // ── 1. Download ───────────────────────────────────────────
-            let fm = FileManager.default
             let tmp = fm.temporaryDirectory
-            let ext = assetURL.pathExtension.lowercased()
-            let tempFile = tmp.appendingPathComponent("Dinky-update.\(ext)")
+            let tempFile = tmp.appendingPathComponent("Dinky-update.zip")
 
+            let (signature, _) = try await URLSession.shared.data(from: signatureURL)
             let (downloadedURL, _) = try await URLSession.shared.download(from: assetURL)
             _ = try? fm.removeItem(at: tempFile)
             try fm.moveItem(at: downloadedURL, to: tempFile)
+            cleanupPaths.append(tempFile.path)
 
+            // ── 2. Verify ─────────────────────────────────────────────
+            // Before anything is unpacked or replaced: the script below clears quarantine, so
+            // Gatekeeper won't look at the new app. This is the only check it gets.
+            guard UpdateSignature.isValid(signature, for: try Data(contentsOf: tempFile)) else {
+                throw UpdateError.untrusted
+            }
+
+            // ── 3. Unpack ─────────────────────────────────────────────
             installState = .installing
             let dest = Bundle.main.bundleURL
-
-            let stagedApp: URL
-            var cleanupPaths: [String] = [tempFile.path]
-
-            if ext == "zip" {
-                let unzipDir = tmp.appendingPathComponent("Dinky-update-extracted")
-                _ = try? fm.removeItem(at: unzipDir)
-                try await shell("/usr/bin/ditto", ["-xk", tempFile.path, unzipDir.path])
-                let source = unzipDir.appendingPathComponent("Dinky.app")
-                guard fm.fileExists(atPath: source.path) else {
-                    throw UpdateError.missingAppInArchive
-                }
-                stagedApp = source
-                cleanupPaths.append(unzipDir.path)
-            } else {
-                let mountOut = try await shell(
-                    "/usr/bin/hdiutil",
-                    ["attach", tempFile.path, "-nobrowse", "-noautoopen", "-readonly"]
-                )
-                guard let mountPoint = parseHDIMountPoint(from: mountOut) else {
-                    throw UpdateError.mountFailed
-                }
-                let mountedApp = URL(fileURLWithPath: mountPoint).appendingPathComponent("Dinky.app")
-                guard fm.fileExists(atPath: mountedApp.path) else {
-                    _ = try? await shell("/usr/bin/hdiutil", ["detach", mountPoint, "-force"])
-                    throw UpdateError.missingAppInArchive
-                }
-                let stagedCopy = tmp.appendingPathComponent("Dinky-staged-\(UUID().uuidString).app")
-                _ = try? fm.removeItem(at: stagedCopy)
-                try await shell("/usr/bin/ditto", [mountedApp.path, stagedCopy.path])
-                _ = try? await shell("/usr/bin/hdiutil", ["detach", mountPoint, "-force"])
-                stagedApp = stagedCopy
-                cleanupPaths.append(stagedCopy.path)
-            }
+            let unzipDir = tmp.appendingPathComponent("Dinky-update-extracted")
+            _ = try? fm.removeItem(at: unzipDir)
+            cleanupPaths.append(unzipDir.path)
+            try await shell("/usr/bin/ditto", ["-xk", tempFile.path, unzipDir.path])
+            let stagedApp = unzipDir.appendingPathComponent("Dinky.app")
+            guard fm.fileExists(atPath: stagedApp.path) else { throw UpdateError.missingAppInArchive }
+            guard UpdateSignature.isExpected(stagedApp, version: version) else { throw UpdateError.untrusted }
 
             try launchDeferredBundleReplace(stagedApp: stagedApp, destination: dest, cleanupPaths: cleanupPaths)
 
@@ -220,6 +205,7 @@ final class UpdateChecker: ObservableObject {
             NSApp.terminate(nil)
 
         } catch {
+            for path in cleanupPaths { try? fm.removeItem(atPath: path) }
             installState = .failed(error.localizedDescription)
         }
     }
@@ -272,26 +258,15 @@ final class UpdateChecker: ObservableObject {
         "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
-    private func parseHDIMountPoint(from mountOut: String) -> String? {
-        guard let line = mountOut
-            .components(separatedBy: "\n")
-            .first(where: { $0.contains("/Volumes/") })?
-            .components(separatedBy: "\t")
-            .last
-        else { return nil }
-        let trimmed = line.trimmingCharacters(in: .whitespaces)
-        return trimmed.isEmpty ? nil : trimmed
-    }
-
     private enum UpdateError: LocalizedError {
-        case mountFailed
         case missingAppInArchive
+        case untrusted
         var errorDescription: String? {
             switch self {
-            case .mountFailed:
-                return String(localized: "Couldn't mount the update disk image.", comment: "In-app updater error.")
             case .missingAppInArchive:
                 return String(localized: "The update didn’t contain Dinky.app.", comment: "In-app updater error.")
+            case .untrusted:
+                return String(localized: "The download isn’t signed by Dinky’s developer, so it wasn’t installed.", comment: "In-app updater error: signature check failed.")
             }
         }
     }
