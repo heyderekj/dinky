@@ -17,7 +17,7 @@
 # What it does:
 #   1. Bumps MARKETING_VERSION + CURRENT_PROJECT_VERSION in the Xcode project
 #   2. Updates version + download URLs in site/index.html, site/llms.txt, site/homepage.md, site/compare/*/index.html
-#   3. Builds the Release scheme
+#   3. Builds the Release scheme and signs it with our Apple team (the in-app updater requires it)
 #   4. Creates the DMG (+ zip for in-app updater), then updates Casks/dinky.rb (version + sha256 of the zip) for Homebrew
 #   5. Runs preflight tests (same targets as CI) before any push/tag/release
 #   6. Commits, tags, pushes, and publishes the GitHub release
@@ -208,6 +208,16 @@ if size -m "$BIN" | grep -q __llvm_prf; then
   exit 1
 fi
 echo "→ Dinky.app is $(du -sh "$APP" | awk '{print $1}') (binary $(du -h "$BIN" | awk '{print $1}'))"
+
+# Sign with the Apple team that installed copies trust. The in-app updater refuses anything else, so a
+# release that fails here must not ship. The rule is read from the app's own source, so they can't drift.
+SIGN_IDENTITY="${SIGN_IDENTITY:-1C79F5AFAA48ECA90E05A0A01B15E715BF1BBDEB}"
+UPDATE_RULE=$(sed -n 's/^ *#"\(identifier .*\)"#$/\1/p' Dinky/Services/UpdateSignature.swift)
+[ -n "$UPDATE_RULE" ] || { echo "✗ Couldn't read the signing rule from UpdateSignature.swift"; exit 1; }
+echo "→ Signing Dinky.app…"
+codesign --force --sign "$SIGN_IDENTITY" --entitlements Dinky/Dinky.entitlements --timestamp=none "$APP"
+codesign --verify --strict --all-architectures -R="$UPDATE_RULE" "$APP" \
+  || { echo "✗ Dinky.app doesn't meet the updater's signing rule"; exit 1; }
 
 # The binary ships stripped (DEPLOYMENT_POSTPROCESSING); keep the symbols locally for crash logs.
 # Not uploaded. Zipped now, before the test build below can touch build/.

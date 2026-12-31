@@ -155,9 +155,11 @@ final class UpdateChecker: ObservableObject {
         }
         installState = .downloading(progress: 0)
 
+        let fm = FileManager.default
+        var cleanupPaths: [String] = []
+
         do {
             // ── 1. Download ───────────────────────────────────────────
-            let fm = FileManager.default
             let tmp = fm.temporaryDirectory
             let ext = assetURL.pathExtension.lowercased()
             let tempFile = tmp.appendingPathComponent("Dinky-update.\(ext)")
@@ -165,23 +167,23 @@ final class UpdateChecker: ObservableObject {
             let (downloadedURL, _) = try await URLSession.shared.download(from: assetURL)
             _ = try? fm.removeItem(at: tempFile)
             try fm.moveItem(at: downloadedURL, to: tempFile)
+            cleanupPaths.append(tempFile.path)
 
             installState = .installing
             let dest = Bundle.main.bundleURL
 
             let stagedApp: URL
-            var cleanupPaths: [String] = [tempFile.path]
 
             if ext == "zip" {
                 let unzipDir = tmp.appendingPathComponent("Dinky-update-extracted")
                 _ = try? fm.removeItem(at: unzipDir)
+                cleanupPaths.append(unzipDir.path)
                 try await shell("/usr/bin/ditto", ["-xk", tempFile.path, unzipDir.path])
                 let source = unzipDir.appendingPathComponent("Dinky.app")
                 guard fm.fileExists(atPath: source.path) else {
                     throw UpdateError.missingAppInArchive
                 }
                 stagedApp = source
-                cleanupPaths.append(unzipDir.path)
             } else {
                 let mountOut = try await shell(
                     "/usr/bin/hdiutil",
@@ -197,11 +199,16 @@ final class UpdateChecker: ObservableObject {
                 }
                 let stagedCopy = tmp.appendingPathComponent("Dinky-staged-\(UUID().uuidString).app")
                 _ = try? fm.removeItem(at: stagedCopy)
+                cleanupPaths.append(stagedCopy.path)
                 try await shell("/usr/bin/ditto", [mountedApp.path, stagedCopy.path])
                 _ = try? await shell("/usr/bin/hdiutil", ["detach", mountPoint, "-force"])
                 stagedApp = stagedCopy
-                cleanupPaths.append(stagedCopy.path)
             }
+
+            // ── 2. Verify ─────────────────────────────────────────────
+            // Before anything is replaced: the script below clears quarantine, so Gatekeeper
+            // won't look at the new app. This is the only check it gets.
+            guard UpdateSignature.isTrusted(stagedApp) else { throw UpdateError.untrusted }
 
             try launchDeferredBundleReplace(stagedApp: stagedApp, destination: dest, cleanupPaths: cleanupPaths)
 
@@ -220,6 +227,7 @@ final class UpdateChecker: ObservableObject {
             NSApp.terminate(nil)
 
         } catch {
+            for path in cleanupPaths { try? fm.removeItem(atPath: path) }
             installState = .failed(error.localizedDescription)
         }
     }
@@ -286,12 +294,15 @@ final class UpdateChecker: ObservableObject {
     private enum UpdateError: LocalizedError {
         case mountFailed
         case missingAppInArchive
+        case untrusted
         var errorDescription: String? {
             switch self {
             case .mountFailed:
                 return String(localized: "Couldn't mount the update disk image.", comment: "In-app updater error.")
             case .missingAppInArchive:
                 return String(localized: "The update didn’t contain Dinky.app.", comment: "In-app updater error.")
+            case .untrusted:
+                return String(localized: "The download isn’t signed by Dinky’s developer, so it wasn’t installed.", comment: "In-app updater error: signature check failed.")
             }
         }
     }

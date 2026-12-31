@@ -34984,6 +34984,83 @@
         }
       }
     },
+    "The download isn’t signed by Dinky’s developer, so it wasn’t installed." : {
+        "comment" : "In-app updater error: signature check failed.",
+        "localizations" : {
+            "de" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "Der Download ist nicht vom Entwickler von Dinky signiert und wurde deshalb nicht installiert."
+                }
+            },
+            "es" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "La descarga no está firmada por el desarrollador de Dinky, así que no se instaló."
+                }
+            },
+            "fr" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "Le téléchargement n’est pas signé par le développeur de Dinky, il n’a donc pas été installé."
+                }
+            },
+            "it" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "Il download non è firmato dallo sviluppatore di Dinky, quindi non è stato installato."
+                }
+            },
+            "ja" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "ダウンロードしたファイルに Dinky の開発元の署名がないため、インストールしませんでした。"
+                }
+            },
+            "ko" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "다운로드한 파일에 Dinky 개발자의 서명이 없어서 설치하지 않았어요."
+                }
+            },
+            "nl" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "De download is niet ondertekend door de ontwikkelaar van Dinky en is daarom niet geïnstalleerd."
+                }
+            },
+            "pt-BR" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "O download não está assinado pelo desenvolvedor do Dinky, então não foi instalado."
+                }
+            },
+            "ru" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "Загрузка не подписана разработчиком Dinky, поэтому она не установлена."
+                }
+            },
+            "tr" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "İndirilen dosya Dinky geliştiricisi tarafından imzalanmadığı için yüklenmedi."
+                }
+            },
+            "zh-Hans" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "下载内容没有 Dinky 开发者的签名，因此未安装。"
+                }
+            },
+            "zh-Hant" : {
+                "stringUnit" : {
+                    "state" : "translated",
+                    "value" : "下載內容沒有 Dinky 開發者的簽章，因此未安裝。"
+                }
+            }
+        }
+    },
     "The update didn’t contain Dinky.app." : {
       "comment" : "In-app updater error."
     },
